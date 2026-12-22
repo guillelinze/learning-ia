@@ -1,0 +1,16 @@
+# Ejemplo para ampliar Learning IA.
+# Las líneas que empiezan por # no se leen.
+# Pregunta y respuesta, separadas por un igual. Con / puedes poner varias formas de preguntar lo mismo.
+
+¿Cuál es el río más largo de España? / río más largo de España = El río más largo de la península es el Tajo.
+¿Quién pintó Las Meninas? / autor de Las Meninas = Las Meninas las pintó Velázquez.
+¿Qué es la entropía? / qué significa entropía = La entropía mide el desorden de un sistema.
+¿Qué es un pódcast? / define pódcast = Un pódcast es un programa de audio que escuchas cuando quieres.
+¿Cómo se hace un huevo frito? / huevo frito = Calienta aceite, echa el huevo y sácalo cuando la clara esté blanca.
+¿Qué es una impresora 3D? / para qué sirve una impresora 3D = Una impresora 3D fabrica objetos capa a capa.
+¿Qué instrumento tiene seis cuerdas? = La guitarra tiene seis cuerdas.
+
+# Las demás líneas las lee como frases.
+El Guadalquivir pasa por Córdoba y Sevilla.
+La fotografía captura la luz de un instante.
+El ferrocarril cambió la forma de viajar.

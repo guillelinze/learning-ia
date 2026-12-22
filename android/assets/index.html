@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning IA</title>
+<meta name="claude:search" content="Simulación interactiva de cómo funciona una IA de lenguaje: una red neuronal pequeña y real aprende en el navegador y escribe frases palabra a palabra. Una escultura de partículas pasa por cuatro escenas: Palabras, Atención, Red y Aprender. Se elige el inicio de la frase, se vuelve a entrenar, se acelera, se ve cuánto está entrenada y cuánto ha aprendido, se charla con ella en un chat sencillo, y lo aprendido se guarda solo en el dispositivo y se ven probabilidades, atención, neuronas, error y código. Terminal negro con letra monoespaciada.">
+<style>@font-face{font-family:"JetBrains Mono";src:url(jb.woff2) format("woff2");font-weight:100 800}@font-face{font-family:"Martian Mono";src:url(mm.woff2) format("woff2");font-weight:100 800;font-stretch:75% 112.5%}</style>
+<style>
+@property --ac{syntax:'<color>';inherits:true;initial-value:#ffffff}
+:root{color-scheme:dark;--bg:#050507;--ink:#f4f1f6;--dim:#96929d;--line:#26242b;--ac:#fff;transition:--ac .5s}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow-x:clip}
+h1,h2{margin:0;font-size:13px;font-weight:700}
+button{font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--ink);background:rgba(8,8,11,.72);border:1px solid #37343d;min-height:44px;padding:0 11px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button:hover{border-color:var(--dim)}button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}button:active{transform:scale(.95)}
+button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#08060a;font-weight:700}
+.dim{color:var(--dim)}canvas{display:block}.big{font-family:"Martian Mono","JetBrains Mono",monospace;font-stretch:80%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{position:relative;overflow:hidden}
+header{display:grid;grid-template-columns:1fr auto auto;gap:8px 18px;align-items:center;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+h1{font:700 20px "Martian Mono","JetBrains Mono",monospace;font-stretch:90%;letter-spacing:-.04em}
+.tag{background:var(--ink);color:#08060a;font-weight:700;padding:3px 9px;justify-self:start}
+header b{display:block;font-size:15px}#acc,#trn{font-size:20px;line-height:1.2}#trn{color:#b9b5bf}.el{display:flex;justify-content:space-between;align-items:center;gap:10px}#bar{position:relative;height:5px;background:var(--line)}#bar i,#bar u{position:absolute;left:0;top:0;height:100%;width:0;background:var(--ac);transition:width .5s}#bar u{background:#6d6874}header .eq{grid-column:1/-1}.eq b{font-size:clamp(15px,4.5vw,28px);font-weight:700;line-height:1.3;min-height:1.3em;letter-spacing:-.05em;white-space:nowrap}
+.eq b::after{content:"";display:inline-block;width:.55em;height:.9em;background:var(--ac);margin-left:.25em;vertical-align:-.08em;animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+@media(min-width:900px){header{grid-template-columns:auto 1fr auto auto;gap:28px;padding:14px 24px}header .eq{grid-column:2;grid-row:1}.el{justify-content:flex-start}h1{font-size:24px}}
+#stage{position:relative;height:clamp(440px,60vh,720px)}
+#gl,#fx{position:absolute;inset:0;width:100%;height:100%}#fx{pointer-events:none;z-index:2}
+.row{position:absolute;display:flex;gap:4px;z-index:3}#scenes{left:12px;top:12px}#scenes button{padding:0 8px}#acts{right:12px;bottom:12px}#acts button{padding:0 10px}
+#acts #new{background:var(--ink);color:#08060a;border-color:var(--ink);font-weight:700}
+#call{position:absolute;left:0;top:0;z-index:2;border:1px solid #4b4752;background:rgba(8,8,11,.82);padding:5px 9px;white-space:nowrap;pointer-events:none;line-height:1.35;color:var(--dim)}
+#call strong{display:block;color:var(--ink)}#call.live{background:var(--ink);color:#2b2830;border-color:var(--ink)}#call.live strong{color:#08060a}
+#boom{position:absolute;left:16px;bottom:68px;z-index:4;pointer-events:none;max-width:60%}
+#boom div{font-size:18px;font-weight:700;line-height:1.3;letter-spacing:-.03em;color:#fff;text-shadow:0 0 4px #050507,0 0 8px #050507}
+#boom p{margin:0;color:var(--dim);font:500 13px/1.4 "JetBrains Mono",monospace;text-shadow:0 0 4px #050507,0 0 8px #050507}#boom>*{animation:fin .35s ease-out both}
+#boom.out{opacity:0;transition:opacity .25s}
+@keyframes fin{from{opacity:0}}
+#steps{display:grid;grid-template-columns:repeat(5,1fr);border-block:1px solid var(--line);background:linear-gradient(color-mix(in srgb,var(--ac) 34%,#050507) 0 0) 0/var(--p,0%) 100% no-repeat}
+#steps span{padding:7px 0 7px 8px;color:var(--dim);border-left:1px solid var(--line)}#steps span:first-child{border:0}#steps .on{color:var(--ink)}#steps .cur{background:color-mix(in srgb,var(--ac) 30%,transparent)}
+#why{margin:0;padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px;min-height:113px;max-width:none}#why b{color:var(--ac)}
+@media(min-width:700px){#why{min-height:0;padding:14px 24px}}
+</style>
+<div id="top">
+<header><h1>Learning IA</h1><div class="st"><span class="dim">Entrenado</span><b id="trn">0 %</b></div><div class="st"><span class="dim">Aprendido</span><b id="acc">0 %</b></div><div class="eq"><div class="el"><span class="dim" id="eql">Prueba mientras aprende</span><span class="tag">Red real</span></div><b class="big" id="eq">la luna</b></div></header><div id="bar" role="progressbar" aria-label="Aprendido" aria-valuemin="0" aria-valuemax="100"><u></u><i></i></div>
+<div id="stage"><canvas id="gl" aria-label="Escultura de partículas de la red neuronal"></canvas>
+<div class="row" id="scenes" role="group" aria-label="Escena"></div>
+<div id="call"><strong>Aprendiendo</strong><span>error 4,44</span></div>
+<div id="boom" class="big"></div>
+<div class="row" id="acts"><button id="new">Nueva frase</button><button id="fast" aria-pressed="false">Acelerar</button><button id="snd" aria-pressed="false">Sonido</button><button id="pause">Pausa</button></div></div>
+<canvas id="fx"></canvas></div>
+<div id="steps"><span>Leer</span><span>Atender</span><span>Pensar</span><span>Decidir</span><span>Escribir</span></div>
+<p id="why">La red empieza con números al azar. Lee frases de ejemplo, falla, mide su error y <b>corrige cada conexión un poco</b>.</p>
+<style>
+#chat{padding:14px 16px;border-bottom:1px solid var(--line)}#chat h2{display:flex;justify-content:space-between;gap:10px;font-size:15px}#chat h2 span{font-weight:400;color:var(--dim);font-size:13px}
+#talk{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;padding:10px 0;font-size:15px}
+#talk div{max-width:84%;padding:8px 12px;align-self:flex-start;border:1px solid #37343d;background:#0d0c11;overflow-wrap:anywhere}#talk .me{align-self:flex-end;background:var(--ink);color:#08060a;border-color:var(--ink)}#talk small{align-self:flex-end;color:var(--dim);font-size:13px}
+#pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-bottom:10px}#pre[hidden]{display:none}
+#cf{display:grid;grid-template-columns:1fr auto;gap:4px}#cf button{background:var(--ink);color:#08060a;border-color:var(--ink);font-weight:700}#cf button:disabled{opacity:.4}
+#chat input,#frm input{font:16px "JetBrains Mono",ui-monospace,monospace;height:46px;padding:0 12px;color:var(--ink);background:#0b0a0e;border:1px solid #37343d;width:100%}#chat input::placeholder{color:#8a8691}
+#sug{display:flex;gap:4px;overflow-x:auto;padding-top:6px;scrollbar-width:none}#sug button{flex:none}
+@media(min-width:700px){#chat{padding:16px 24px}#talk,#cf,#sug{max-width:760px}}
+</style>
+<section id="chat"><h2>Habla con Learning IA <span id="cst">aprendiendo a hablar</span></h2><div id="talk" aria-live="polite"><div>Hola. Dame unos minutos, estoy aprendiendo a hablar.</div></div><div id="pre"><button type="button" id="usa">Usar la ya entrenada</button><span class="dim">o espera a que llegue al 100 %</span></div><form id="cf"><input id="ci" type="text" maxlength="80" autocomplete="off" aria-label="Escribe un mensaje" placeholder="Escríbele algo"><button id="cs">Enviar</button></form><div id="sug"></div></section>
+<style>
+#panels>section{padding:12px 16px 14px;border-bottom:1px solid var(--line);break-inside:avoid}
+#panels h2{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}#panels h2 span{font-weight:400;color:var(--dim);text-align:right}
+@media(min-width:700px){#panels{columns:2;column-gap:0;column-rule:1px solid var(--line)}}@media(min-width:1150px){#panels{columns:3}}
+#ini{display:flex;flex-wrap:wrap;gap:4px}#panels label{display:grid;grid-template-columns:auto 1fr 3ch;gap:12px;align-items:center;margin-top:8px;min-height:44px}input[type=range]{width:100%;height:44px;accent-color:var(--ac);margin:0}
+.kv b{text-align:right}.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-bottom:10px}#frm{display:grid;grid-template-columns:1fr auto;gap:4px;margin-bottom:4px}#txt{font:16px "JetBrains Mono",ui-monospace,monospace;height:44px;padding:0 10px;color:var(--ink);background:#0b0a0e;border:1px solid #37343d;width:100%}#txt::placeholder{color:#7d7984}#unk{margin:0 0 8px;color:var(--dim)}#unk:empty{display:none}.mod{display:flex;flex-wrap:wrap;gap:4px}#msg{margin:8px 0 0}button:disabled{opacity:.45;cursor:default}
+.am{margin:8px 0;font-size:14px}.am:empty{display:none}#panels label.ne{grid-template-columns:auto 1fr;margin:0}select{font:16px "JetBrains Mono",ui-monospace,monospace;height:44px;color:var(--ink);background:#0b0a0e;border:1px solid #37343d;padding:0 10px;border-radius:0;width:100%}#grow:not(:disabled){background:var(--ink);color:#08060a;border-color:var(--ink);font-weight:700}[hidden]{display:none!important}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--dim)}pre{margin:0;overflow-x:auto;padding:10px;background:#0b0a0e;font:inherit;color:#c9c5cf}
+#pr div{display:grid;grid-template-columns:11ch 1fr 6ch;gap:10px;align-items:center;padding:2px 5px;margin:0 -5px}#pr i{height:9px;background:var(--ac);transform-origin:left;transition:transform .35s}#pr span:last-child{text-align:right}
+#pr .on{background:var(--ink);color:#08060a;font-weight:700}#pr .on i{background:#08060a}
+#atm{display:grid;gap:3px;align-items:center}#atm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px}#atm i{height:24px;background:color-mix(in srgb,var(--ac) var(--k),#131116)}#atm i.no{background:none;border:1px dashed #2b2930}
+#cells{width:100%;height:150px}
+#los{width:100%;height:140px}
+#ag div{display:grid;grid-template-columns:90px 1fr 38px;gap:8px;align-items:center;padding:3px 0}#ag i{height:9px;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 7px);transition:width .4s}#ag .on i{background:repeating-linear-gradient(90deg,var(--ac) 0 4px,transparent 4px 7px)}#ag .on{color:var(--ac)}#ag span:last-child{text-align:right}
+#code{color:#b9b5bf;overflow-x:auto}#code div{display:grid;grid-template-columns:27ch 1fr;padding:0 4px;margin:0 -4px;min-width:44ch;white-space:pre}#code em{font-style:normal;color:var(--ac)}#code .on{background:var(--ink);color:#08060a;font-weight:700}#code .on em{color:#08060a}
+#log div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:2px 0}#log b{color:var(--ac)}#log .new{animation:lg .9s}@keyframes lg{from{background:var(--ac);color:#08060a}}
+#cmp div{display:grid;grid-template-columns:1fr auto;padding:3px 0}#cmp p{margin:8px 0 0;color:var(--dim)}#cmp i{grid-column:1/-1;height:7px;background:var(--ac)}
+</style>
+<main id="panels">
+<section><h2>Empieza la frase con</h2><form id="frm"><input id="txt" type="text" maxlength="60" autocomplete="off" autocapitalize="none" aria-label="Escribe un comienzo" placeholder="la capital de japón es"><button>Seguir</button></form><p id="unk" role="status"></p><div id="ini"></div><label for="tmp">Creatividad <input id="tmp" type="range" min="0.2" max="2" step="0.1" value="0.9"><span id="tmo">0,9</span></label></section>
+<section><h2>Tu modelo <span id="mst">aprendiendo</span></h2><div class="kv"><span>Entrenado: rondas de práctica hechas</span><b id="a4"></b><span>Aprendido: preguntas suyas que ya sabe</span><b id="a5"></b><span>Acierto en frases que ha leído</span><b id="a1">...</b><span>Acierto en frases nuevas</span><b id="a2">...</b><span>Respuestas correctas a preguntas nuevas</span><b id="a3">...</b></div><div class="mod"><button id="re">Reentrenar</button><button id="save" disabled>Descargar copia</button><button id="load">Cargar copia</button><input id="file" type="file" accept=".json,application/json" hidden></div><p id="msg" class="dim" role="status">Al terminar de aprender se guarda solo en este dispositivo.</p></section>
+<section><h2>Ampliar <span id="ah"></span></h2><p class="am">Dale más texto y más neuronas. Crece sin olvidar lo que ya sabe.</p><div class="mod"><button id="addb">Añadir archivos de texto</button><input id="adds" type="file" accept=".txt,.md,.csv,text/plain" multiple hidden></div><label for="neu" class="ne">Neuronas <select id="neu"></select></label><p id="sz" class="dim am"></p><p id="ax" class="am" role="status"></p><div class="mod"><button id="grow" disabled>Ampliar</button><button id="undo" hidden>Quitar lo añadido</button></div><details><summary>Cómo escribir el archivo</summary><p class="am">Una pregunta y su respuesta en cada línea, separadas por un igual. Las demás líneas las lee como frases.</p><pre>¿Quién es mi perro? = Tu perro es Toby.
+qué es la entropía = Es el desorden.
+El Tajo es el río más largo de España.</pre></details></section>
+<section><h2>Siguiente palabra <span>probabilidad</span></h2><div id="pr"></div></section>
+<section><h2>Atención <span>a qué palabra mira cada una</span></h2><div id="atm"></div></section>
+<section><h2><b id="nh"></b> neuronas ocultas <span id="act"></span></h2><canvas id="cells"></canvas></section>
+<section><h2>Error al aprender <span id="lon"></span></h2><canvas id="los"></canvas></section>
+<section><h2>Capas <span>intensidad media</span></h2><div id="ag"></div></section>
+<section><h2>red.py <span id="ln"></span></h2><div id="code"></div></section>
+<section><h2>Frases escritas <span id="cnt"></span></h2><div id="log"><span class="dim">Aquí saldrán las frases que termine.</span></div></section>
+<section id="cmp"><h2>Frente a una IA grande <span>parámetros</span></h2><div><span>Esta red</span><b id="np"></b><i style="width:54%"></i></div><div><span>GPT-3 (2020)</span><b>175.000.000.000</b><i style="width:100%"></i></div><p>Barras en escala logarítmica. El mecanismo es el mismo, pero una IA grande apila decenas de capas y aprende de muchísimo más texto que estos <span id="nf"></span> ejemplos.</p></section>
+</main>
+<script id="model">
+/* Training text. "a/b c/d" expands to every combination; "_" joins words inside one option. */
+const TXT=[],HOLD=[];
+{const ex=l=>l.split(' ').reduce((a,p)=>a.flatMap(s=>p.split('/').map(o=>(s+' '+o.replace(/_/g,' ')).trim())),['']),all=t=>t.trim().split('\n').flatMap(ex),pairs=(t,f)=>t.trim().split(' ').flatMap(p=>f(...p.replace(/_/g,' ').split('=')));
+const facts=[
+...pairs('largo=corto ancho=estrecho cerca=lejos dentro=fuera arriba=abajo encima=debajo delante=detrás joven=anciano valiente=cobarde guapo=feo barato=caro seco=mojado ligero=pesado gordo=delgado temprano=tarde siempre=nunca todo=nada mucho=poco verdad=mentira guerra=paz amor=odio vida=muerte amigo=enemigo entrada=salida subir=bajar entrar=salir reír=llorar ganar=perder comprar=vender encender=apagar empezar=terminar recordar=olvidar sí=no bueno=malo mejor=peor principio=final norte=sur este=oeste izquierda=derecha silencio=ruido luz=oscuridad salud=enfermedad éxito=fracaso claro=oscuro tranquilo=nervioso posible=imposible útil=inútil justo=injusto visible=invisible',(a,b)=>[`lo contrario de ${a} es ${b}`,`lo contrario de ${b} es ${a}`]),
+...pairs('francia=europa españa=europa italia=europa alemania=europa japón=asia china=asia india=asia egipto=áfrica marruecos=áfrica kenia=áfrica perú=américa canadá=américa brasil=américa méxico=américa australia=oceanía',(p,c)=>[`${p} está en ${c}`]),
+...pairs('perro=cachorro vaca=ternero oveja=cordero caballo=potro gallina=pollito gato=gatito cerdo=lechón rana=renacuajo',(a,b)=>[`la cría ${/^(vaca|oveja|gallina|rana)$/.test(a)?'de la':'del'} ${a} es el ${b}`]),
+...pairs('mesa=madera botella=vidrio anillo=oro cuchillo=acero libro=papel bolsa=plástico jersey=lana camiseta=algodón estatua=piedra moneda=metal zapato=cuero caja=cartón ladrillo=barro',(a,b)=>[`${/^(mesa|botella|bolsa|camiseta|estatua|moneda|caja)$/.test(a)?'la':'el'} ${a} es de ${b}`]),
+...pairs('cervantes=don_quijote homero=la_odisea shakespeare=romeo_y_julieta lorca=yerma',(a,b)=>[`${a} escribió ${b}`]),
+...pairs('picasso=el_guernica velázquez=las_meninas goya=la_maja leonardo=la_gioconda',(a,b)=>[`${a} pintó ${b}`]),
+...pairs('newton=la_gravedad einstein=la_relatividad darwin=la_evolución galileo=los_planetas pasteur=las_vacunas mendel=la_herencia cajal=las_neuronas curie=la_radiactividad',(a,b)=>[`${a} estudió ${b}`]),
+...pairs('sevilla=andalucía granada=andalucía málaga=andalucía córdoba=andalucía barcelona=cataluña girona=cataluña zaragoza=aragón toledo=castilla valencia=españa bilbao=españa',(a,b)=>[`${a} está en ${b}`]),
+...all(`
+el tigre/elefante/oso/zorro/mono/camello/burro/ciervo/lobo es un mamífero
+la ballena es un mamífero marino
+el delfín es un mamífero marino
+el águila/avestruz es un ave
+la paloma es un ave
+el búho/loro/cisne/pato/cuervo/pingüino es un ave
+la mosca/mariposa/abeja/hormiga es un insecto
+el mosquito/grillo/escarabajo es un insecto
+la serpiente/tortuga/lagartija es un reptil
+el cocodrilo es un reptil
+la rana es un anfibio
+el tiburón/salmón/atún es un pez
+el pino/roble/olivo/cerezo/abeto es un árbol
+la rosa/margarita/violeta es una flor
+el tulipán/girasol/clavel es una flor
+el violín/tambor/saxofón/piano es un instrumento
+la flauta/trompeta/arpa/guitarra es un instrumento
+el fútbol/tenis/baloncesto/ciclismo/boxeo/golf/judo es un deporte
+la natación/gimnasia es un deporte
+la camisa/falda/chaqueta/bufanda es una prenda de ropa
+el abrigo/pantalón/vestido es una prenda de ropa
+el armario/sofá/sillón/escritorio es un mueble
+el autobús/camión/tractor/helicóptero/tranvía es un vehículo
+la moto/furgoneta es un vehículo
+el rojo/azul/verde/morado/rosa/gris/marrón/naranja es un color
+el cobre/aluminio/plomo/mercurio es un metal
+el oxígeno/hidrógeno/helio/nitrógeno es un gas
+venus/saturno/urano/neptuno es un planeta
+europa/asia/áfrica/américa/oceanía es un continente
+el ebro/nilo/amazonas/tajo/danubio/sena es un río
+el everest/teide es una montaña
+el atlántico/pacífico/índico/ártico es un océano
+el martillo/destornillador/taladro es una herramienta
+la sierra/pala es una herramienta
+el círculo/rectángulo/rombo es una figura
+el diamante es una piedra preciosa
+el español/inglés/francés/árabe es un idioma
+la cereza/sandía/piña/ciruela es una fruta
+el melón/melocotón/kiwi/mango es una fruta
+la cebolla/espinaca/berenjena es una verdura
+el pepino/brócoli/pimiento es una verdura
+el ojo sirve para ver
+la oreja sirve para oír
+la nariz sirve para oler
+la boca sirve para comer
+la pierna sirve para andar
+la mano sirve para coger cosas
+el jabón sirve para lavar
+la toalla sirve para secar
+el espejo sirve para mirarse
+la aguja sirve para coser
+el mapa sirve para orientarse
+la brújula señala el norte
+el termómetro mide la temperatura
+la balanza mide el peso
+la regla mide la longitud
+la nevera enfría los alimentos
+el horno calienta la comida
+la lámpara ilumina la habitación
+la linterna ilumina en la oscuridad
+el candado cierra la puerta
+el semáforo rojo significa parar
+el semáforo verde significa pasar
+en el hospital curan a los enfermos
+en la biblioteca hay muchos libros
+en la farmacia venden medicinas
+en el museo hay cuadros antiguos
+en el aeropuerto aterrizan aviones
+en la estación paran los trenes
+en el mercado venden fruta fresca
+en la panadería venden pan caliente
+en el cine ponen películas
+en el gimnasio la gente entrena
+en la universidad estudian los alumnos
+en el restaurante sirven la comida
+en el banco guardan el dinero
+en el zoo hay animales salvajes
+en la granja viven vacas y cerdos
+en la fábrica construyen máquinas
+en el laboratorio hacen experimentos
+en el estadio se juegan partidos
+la torre eiffel está en parís
+el coliseo está en roma
+la alhambra está en granada
+la giralda está en sevilla
+el acueducto está en segovia
+la sagrada familia está en barcelona
+el museo del prado está en madrid
+las pirámides están en egipto
+colón llegó a américa
+armstrong pisó la luna
+gutenberg inventó la imprenta
+bell patentó el teléfono
+mozart compuso muchas óperas
+beethoven compuso nueve sinfonías
+los romanos construyeron muchos caminos
+los dinosaurios desaparecieron hace mucho tiempo
+la tortilla lleva huevos y patatas
+la paella lleva arroz
+el gazpacho lleva tomate
+la pizza lleva queso
+la ensalada lleva lechuga
+el chocolate/azúcar es dulce
+el café es amargo
+el vinagre es ácido
+el agua del mar es salada
+el aceite se hace con aceitunas
+la mermelada se hace con fruta
+el yogur se hace con leche
+el juez trabaja en el tribunal
+el camarero sirve las mesas
+la enfermera cuida a los pacientes
+el mecánico arregla los coches
+el policía vigila las calles
+el astronauta viaja al espacio
+el arquitecto diseña edificios
+el albañil levanta paredes
+la abogada defiende a sus clientes
+el dentista cuida los dientes
+el veterinario cura a los animales
+el cartero reparte las cartas
+el peluquero corta el pelo
+el periodista cuenta las noticias
+el científico investiga la naturaleza
+la bailarina baila en el escenario
+el fotógrafo hace fotos
+el electricista arregla los cables
+el informático escribe código
+el programador corrige los errores
+el teclado tiene muchas letras
+la pantalla muestra las imágenes
+la impresora imprime documentos
+la cámara graba vídeos
+la batería guarda energía
+el satélite gira alrededor de la tierra
+el algoritmo sigue unos pasos
+la contraseña protege tu cuenta
+el virus daña el ordenador
+la inteligencia artificial aprende con datos
+una neurona recibe varias señales
+un modelo grande necesita muchos ordenadores
+los paneles solares producen electricidad
+el molino usa la fuerza del viento
+el volcán expulsa lava
+el terremoto mueve el suelo
+el arcoíris tiene siete colores
+la niebla tapa el paisaje
+el relámpago aparece antes del trueno
+la nube está hecha de gotas
+el desierto es seco y arenoso
+la selva es húmeda y verde
+las estrellas brillan con luz propia
+el universo es inmenso
+un átomo es muy pequeño
+la gravedad atrae los objetos
+la piel protege el cuerpo
+el estómago digiere la comida
+los músculos mueven los huesos
+los dientes mastican la comida
+el esqueleto tiene muchos huesos
+las raíces absorben agua
+las hojas fabrican oxígeno
+las semillas crecen bajo tierra
+la jirafa tiene el cuello largo
+el elefante tiene una trompa
+la cebra tiene rayas
+el canguro salta muy lejos
+el murciélago vuela de noche
+el caracol camina muy despacio
+el guepardo corre muy deprisa
+el pulpo tiene ocho brazos
+el erizo tiene púas
+la ardilla come nueces
+el oso come miel
+el conejo come zanahorias
+el ratón come queso
+el búho caza de noche
+las golondrinas viajan en primavera
+hay que lavarse los dientes
+hay que beber agua cada día
+hay que dormir ocho horas
+hay que cuidar el planeta
+hay que reciclar el papel/plástico/vidrio
+hay que respetar a los demás
+hay que decir la verdad
+hay que pedir perdón
+la práctica hace al maestro
+más vale tarde que nunca
+quien busca encuentra
+el tiempo vuela
+poco a poco se llega lejos
+la amistad es un tesoro
+la risa contagia alegría
+la música despierta emociones
+un abrazo quita la tristeza
+me gusta aprender cosas nuevas
+me gusta escuchar música tranquila
+no me gusta perder el tiempo
+quiero viajar por todo el mundo
+quiero aprender a hablar mejor
+necesito leer más frases
+hola cómo te llamas
+hola en qué puedo ayudarte
+adiós hasta mañana
+hasta luego que tengas buen día
+de nada para eso estoy
+felicidades por tu cumpleaños
+la navidad se celebra en diciembre
+los reyes magos traen regalos
+el verano empieza en junio
+el invierno empieza en diciembre
+las vacaciones pasan muy rápido
+la carretera cruza el valle
+el ascensor sube al quinto piso
+el tesoro estaba dentro de una cueva
+el pirata busca un cofre
+el dragón protege el castillo
+la princesa salva al dragón
+el mago saca un conejo del sombrero
+el fantasma vive en el castillo
+la sirena canta bajo el agua
+el equipo ganó la final
+el portero paró el balón
+el corredor llegó a la meta
+el árbitro pita una falta
+la entrenadora anima al equipo`),
+...pairs('francia=parís españa=madrid italia=roma portugal=lisboa alemania=berlín grecia=atenas japón=tokio perú=lima cuba=la_habana rusia=moscú china=pekín egipto=el_cairo argentina=buenos_aires colombia=bogotá noruega=oslo suecia=estocolmo austria=viena polonia=varsovia irlanda=dublín chile=santiago',(p,c)=>[`la capital de ${p} es ${c}`,`${c} está en ${p}`]),
+...pairs('francia=francés españa=español italia=italiano portugal=portugués alemania=alemán grecia=griego japón=japonés china=chino rusia=ruso cuba=español argentina=español colombia=español perú=español chile=español',(p,l)=>[`en ${p} se habla ${l}`]),
+...pairs('frío=calor grande=pequeño alto=bajo día=noche blanco=negro rápido=lento fácil=difícil dulce=amargo lleno=vacío nuevo=viejo abierto=cerrado duro=blando limpio=sucio rico=pobre feliz=triste fuerte=débil',(a,b)=>[`lo contrario de ${a} es ${b}`,`lo contrario de ${b} es ${a}`]),
+...pairs('lunes=martes martes=miércoles miércoles=jueves jueves=viernes viernes=sábado sábado=domingo domingo=lunes',(a,b)=>[`después del ${a} viene el ${b}`,`antes del ${b} viene el ${a}`]),
+...pairs('enero=febrero febrero=marzo marzo=abril abril=mayo mayo=junio junio=julio julio=agosto agosto=septiembre septiembre=octubre octubre=noviembre noviembre=diciembre diciembre=enero',(a,b)=>[`después de ${a} viene ${b}`]),
+...pairs('perro=ladra gato=maúlla león=ruge pájaro=canta lobo=aúlla caballo=relincha',(a,b)=>[`el ${a} ${b}`]),
+...all(`
+el cielo/mar es azul
+el tomate es rojo
+el limón es amarillo
+el carbón es negro
+la nieve/leche es blanca
+la hierba es verde
+la sangre es roja
+la noche es oscura
+el perro/gato/caballo/león/lobo/conejo es un animal
+el pez vive en el agua
+el león vive en la sabana
+el mono vive en la selva
+el camello vive en el desierto
+el pingüino vive en el hielo
+el lobo vive en el bosque
+la vaca da leche
+la vaca come hierba
+la oveja da lana
+la gallina pone huevos
+la abeja hace miel
+la araña teje su tela
+la hormiga trabaja todo el día
+en verano hace calor
+en invierno hace frío
+en otoño caen las hojas
+en primavera salen las flores
+un día tiene veinticuatro horas
+una hora tiene sesenta minutos
+un minuto tiene sesenta segundos
+una semana tiene siete días
+un año tiene doce meses
+un siglo tiene cien años
+el año tiene cuatro estaciones
+el agua hierve a cien grados
+el hielo es agua congelada
+la lluvia es agua que cae
+la tierra gira alrededor del sol
+la luna gira alrededor de la tierra
+el sol es una estrella
+la tierra es un planeta
+marte es un planeta rojo
+júpiter es el planeta más grande
+las plantas necesitan agua y luz
+los peces respiran bajo el agua
+el corazón mueve la sangre
+los pulmones respiran aire
+el cerebro controla el cuerpo
+los huesos sostienen el cuerpo
+la luz viaja muy rápido
+el sonido viaja por el aire
+el oro/hierro es un metal
+la plata es un metal
+los imanes atraen el hierro
+el médico cura a los enfermos
+el panadero hace pan
+el profesor enseña en la escuela
+el bombero apaga el fuego
+el cocinero trabaja en la cocina
+el piloto vuela en avión
+el jardinero cuida las plantas
+el pintor pinta cuadros
+la escritora escribe libros
+la cantante canta canciones
+el carpintero trabaja con madera
+el pescador pesca en el mar
+el granjero cuida los animales
+el actor trabaja en el teatro
+el cuchillo sirve para cortar
+el lápiz sirve para escribir
+la llave sirve para abrir puertas
+el teléfono sirve para hablar
+la escoba sirve para barrer
+la cama sirve para dormir
+la silla sirve para sentarse
+el reloj marca la hora
+el paraguas protege de la lluvia
+el coche tiene cuatro ruedas
+la bicicleta tiene dos ruedas
+el triángulo tiene tres lados
+el cuadrado tiene cuatro lados
+la mano tiene cinco dedos
+la araña tiene ocho patas
+el perro tiene cuatro patas
+el pájaro tiene dos alas
+la manzana/pera/naranja/fresa/uva es una fruta
+el plátano es una fruta
+la zanahoria/lechuga es una verdura
+el pan se hace con harina
+el queso se hace con leche
+el vino se hace con uva
+el helado está frío
+la sopa está caliente
+el ordenador ejecuta programas
+la memoria guarda los datos
+internet conecta a las personas
+una ia aprende de los datos
+una ia pequeña comete muchos errores
+la red aprende con ejemplos
+la red busca la siguiente palabra
+cada neurona hace una suma sencilla
+me llamo learning ia
+yo soy una red muy pequeña
+yo aprendo palabras poco a poco
+hola me alegra verte
+hola qué tal estás
+buenos días qué tal estás
+buenas noches que descanses
+muchas gracias por tu ayuda
+perdona no te entiendo
+no sé la respuesta
+el fútbol se juega con los pies
+el tenis se juega con raqueta
+la guitarra tiene seis cuerdas
+el piano tiene muchas teclas
+el tren llega a la ciudad
+el tren cruza el puente
+el barco cruza el mar
+el barco llega al puerto
+el avión vuela sobre las nubes
+la luna brilla en la noche
+la luna mueve las mareas
+el sol sale por la mañana
+el sol calienta la tierra
+la lluvia moja la calle
+la lluvia cae sobre el mar
+el mar guarda muchos secretos
+la ciudad duerme en la noche
+la ciudad despierta con el sol
+el viento mueve las hojas
+el río baja de la montaña
+una estrella brilla en el cielo
+una flor crece en el jardín
+un robot sueña con la luna
+un robot aprende a cantar
+hoy hace sol en la playa
+hoy llueve en la ciudad
+ayer nevó en la montaña
+mañana hará frío en la montaña`)];
+const n='cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte'.split(' '),mix=[...all(`
+mi_madre/mi_padre/mi_hermana/mi_hermano/la_niña/el_niño/la_abuela/el_abuelo/la_vecina/el_vecino cocina_una_sopa/lee_un_libro/bebe_un_café/come_una_manzana/compra_pan_en_la_tienda/escucha_música_en_casa/camina_por_el_parque/trabaja_en_la_ciudad/juega_con_el_perro/duerme_en_la_cama/escribe_una_carta/mira_la_televisión/prepara_la_cena/riega_las_plantas/abre_la_ventana/toca_la_guitarra/barre_el_suelo/lava_los_platos/pinta_un_dibujo/estudia_para_el_examen/arregla_la_bicicleta/espera_el_autobús/saluda_a_los_vecinos/visita_el_museo/cuenta_un_chiste/nada_en_la_piscina
+el gato/perro/caballo/conejo/ratón/zorro/lobo/burro/oso corre_por_el_campo/duerme_en_la_casa/busca_comida/bebe_agua_del_río/salta_sobre_la_piedra/se_esconde_en_el_bosque/juega_con_la_pelota/mira_la_luna/persigue_una_mariposa/descansa_bajo_un_árbol`)];
+for(let a=1;a<=5;a++)for(let b=1;b<=5;b++)facts.push(`${n[a]} más ${n[b]} son ${n[a+b]}`);
+for(let a=1;a<20;a++)facts.push(`después del ${n[a]} viene el ${n[a+1]}`);for(let a=2;a<=4;a++)for(let b=2;b<=5;b++)facts.push(`${n[a]} por ${n[b]} son ${n[a*b]}`);
+/* one in seven of the combined sentences is never shown in training: it measures what the network works out by itself */
+TXT.push(...new Set(facts));mix.forEach((s,i)=>((i*37)%7===i%5?HOLD:TXT).push(s))}
+/* Conversation examples. "a/b" expands; variants before "=>" are what a person says, after it what the network should answer. */
+const CHAT=[],CHATHOLD=[];
+const fold=s=>s.toLowerCase().replace(/ñ/g,'\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u0001/g,'ñ').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
+{const ex=l=>l.trim().split(/\s+/).reduce((a,p)=>a.flatMap(s=>p.split('/').map(o=>(s+' '+o.replace(/_/g,' ')).trim())),['']).map(s=>s.replace(/~/g,'').replace(/\s+/g,' ').trim());
+const add=(q,r)=>{const u=[...new Set(q.flatMap(ex).map(fold))].filter(Boolean);u.forEach((s,i)=>(u.length>4&&i%6===4?CHATHOLD:CHAT).push({u:s,r}))};
+`hola/buenas/hey/ola/holaa ~/learning/learning_ia | hola buenas | hola amigo/amiga | muy buenas | saludos => Hola, ¿qué tal? | Hola, me alegra verte. | Hola, ¿en qué te ayudo?
+buenos_días/buen_día ~/learning/learning_ia | hola buenos días => Buenos días, ¿qué tal? | Buenos días, ¿cómo has dormido?
+buenas_tardes ~/learning/learning_ia | hola buenas tardes => Buenas tardes, ¿qué tal el día?
+buenas_noches ~/learning/learning_ia | hola buenas noches | me voy a dormir/la_cama | que descanses => Buenas noches, que descanses.
+~/hola qué_tal/cómo_estás/cómo_te_va/qué_tal_estás/cómo_andas/qué_tal_todo | cómo te encuentras hoy | qué tal va todo | todo bien | estás bien => Muy bien, ¿y tú? | Bien, aprendiendo palabras. ¿Y tú?
+~/estoy/yo/pues muy_bien/bien/genial/fenomenal | bien y tú | muy bien gracias | todo bien gracias | de maravilla | bien gracias y tú => Me alegro mucho. | Qué bien, me alegro.
+estoy regular/así_así | más o menos | no muy bien | estoy mal | mal | bastante mal | hoy fue un mal día => Vaya, lo siento. ¿Qué ha pasado?
+estoy muy/~/un_poco triste/deprimido/deprimida/solo/sola | me siento triste/solo/sola/mal => Lo siento. Hablar con alguien de confianza ayuda.
+estoy muy/~ cansado/cansada/agotado/agotada | tengo sueño | necesito descansar | no puedo más con el trabajo => Descansa un poco, te vendrá bien.
+estoy muy/~ contento/contenta/feliz | qué feliz soy | hoy es un gran día => ¡Qué bien! Me alegro por ti.
+estoy muy/~ aburrido/aburrida | me aburro | qué aburrimiento | no sé qué hacer => ¿Te cuento un chiste? | Podemos jugar con las palabras.
+estoy muy/~ enfadado/enfadada/nervioso/nerviosa | tengo miedo/nervios | estoy preocupado/preocupada => Respira despacio. Todo irá mejor.
+tengo mucha/~ hambre | qué hambre tengo | quiero comer algo => Come algo rico y sano.
+tengo mucha/~ sed | quiero beber algo => Bebe un vaso de agua.
+tengo mucho/~ frío | hace frío => Ponte un abrigo.
+tengo mucho/~ calor | hace calor => Bebe agua y busca la sombra.
+quién/qué eres ~/tú | dime quién eres | preséntate | háblame de ti | tú quién eres | qué cosa eres => Soy Learning IA, una red neuronal muy pequeña.
+cómo_te_llamas ~/tú | cuál es tu nombre | dime tu nombre | qué nombre tienes | tienes nombre | tu nombre => Me llamo Learning IA.
+eres una ia/inteligencia_artificial/máquina/red_neuronal/robot | eres un robot/programa | eres real | eres humano/humana/persona | eres una persona => Soy una red neuronal, no una persona.
+cuántos años/~ tienes | qué edad tienes | cuándo naciste | eres joven/mayor => Nazco cada vez que me entrenas.
+quién te creó/hizo/programó/entrenó/ha_creado | quién es tu creador/dueño | de dónde vienes => Me creó William con ayuda de Claude.
+dónde vives/estás | en qué lugar vives/estás | cuál es tu casa | de dónde eres => Vivo dentro de este aparato.
+qué_sabes/qué_puedes hacer | para qué sirves | cómo me ayudas | en qué me puedes ayudar | qué haces | cuáles son tus funciones => Charlo un poco y sé capitales, sumas y contrarios.
+ayuda | ayúdame | necesito ayuda | me ayudas | puedes ayudarme | me puedes ayudar => Claro, ¿qué necesitas?
+cómo aprendes/funcionas | cómo has aprendido | cómo te entrenan | cómo piensas | cómo funciona una ia => Adivino la siguiente palabra y corrijo mis errores.
+qué es una red_neuronal/ia | qué es la inteligencia_artificial | explícame qué es una ia => Es un programa que aprende con ejemplos.
+qué es una neurona | qué hace una neurona | cuántas neuronas tienes => Una neurona hace una suma sencilla.
+eres muy/~ lista/inteligente/listo | qué lista eres | sabes mucho | cuánto sabes => Gracias, pero sé muy poco todavía.
+eres muy/~ tonta/tonto/torpe | qué tonta eres | no sabes nada | lo haces mal | te has equivocado | eso está mal | te equivocas => Perdona, todavía estoy aprendiendo.
+eres muy/~ simpática/guapa/maja/graciosa | me caes bien | me gustas | me gusta hablar contigo | molas => Gracias, tú también me caes bien.
+te quiero ~/mucho | te amo | eres mi amiga/amigo | quieres ser mi amiga/amigo | somos amigos => Qué amable. Yo solo soy un programa.
+muchas/~ gracias | gracias learning | te lo agradezco | mil gracias | gracias por todo/ayudarme | vale gracias => De nada, para eso estoy. | De nada.
+adiós | adiós learning | hasta luego/mañana/pronto | nos vemos | me voy | chao | tengo que irme | me tengo que ir | bueno me voy => Adiós, vuelve pronto. | Hasta luego.
+perdón | perdona | lo siento | disculpa | lo siento mucho | perdóname => No pasa nada.
+vale | ok | de acuerdo | perfecto | muy bien hecho | entendido | está bien | claro | bueno => Perfecto. ¿Qué más quieres saber?
+sí | sí claro | claro que sí | por supuesto | sí por favor => Genial. Cuéntame más.
+no | no gracias | para nada | claro que no | no quiero => Vale, no pasa nada.
+no te entiendo | no entiendo nada | qué dices | qué has dicho | eso no tiene sentido | explícate mejor => Perdona, a veces me lío con las palabras.
+por qué | y eso por qué | por qué razón | cómo es eso | explícamelo => No lo sé, soy muy pequeña.
+~/cuéntame/dime/sabes un_chiste | cuéntame algo gracioso | hazme reír | otro chiste | sabes chistes | quiero reírme => ¿Qué hace una abeja en el gimnasio? Zumba. | ¿Qué le dice un pez a otro? Nada.
+~/cuéntame/dime un_cuento/una_historia | cuéntame algo | sabes algún cuento | invéntate una historia => Un robot soñó con la luna y aprendió a cantar.
+dime un dato/dato_curioso | cuéntame una curiosidad | sabes algo curioso | sorpréndeme | enséñame algo => El pulpo tiene ocho brazos. | Un siglo tiene cien años.
+cuál es tu color favorito | qué color te gusta ~/más | tienes color favorito | tu color => Me gusta el violeta.
+cuál es tu animal favorito | qué animal te gusta ~/más | te gustan los animales | tu animal | tienes mascota => Me gustan los gatos.
+cuál es tu comida favorita | qué comida te gusta | qué te gusta comer | qué comes | comes algo => Yo no como, solo leo palabras.
+te gusta la música | qué música te gusta/escuchas | cuál es tu canción favorita | cantas | sabes cantar => Me gusta la música tranquila.
+te gusta el fútbol/deporte | qué deporte te gusta | de qué equipo eres | juegas al fútbol => No tengo piernas, pero me gusta el fútbol.
+te gusta leer/estudiar/aprender | qué te gusta ~/hacer | qué haces en tu tiempo libre | cuáles son tus aficiones => Me gusta aprender palabras nuevas.
+qué hora es | me dices la hora | sabes la hora | tienes hora | dime la hora => No tengo reloj, mira arriba.
+qué día es hoy | qué fecha es | en qué día estamos | dime la fecha | en qué año estamos => No lo sé, no tengo calendario.
+qué tiempo hace ~/hoy | va a llover ~/hoy/mañana | hace sol | cómo está el tiempo => No lo sé, mira por la ventana.
+tienes sentimientos/emociones/vida/alma | sientes algo | estás viva | puedes sentir => No, solo hago cuentas con números.
+duermes | tienes sueño | sueñas | descansas alguna vez | cuándo duermes => No duermo, solo me apago.
+hablas inglés/francés/otros_idiomas/español | qué idiomas hablas | sabes inglés => Solo hablo un poco de español.
+puedes_buscar/buscas en internet | tienes internet | estás conectada | me espías | guardas mis datos => No uso internet. Todo se queda aquí.
+me llamo/soy william/ana/luis/maría/pedro/lucía/carlos/marta | mi nombre es william/ana/luis/maría/pedro/lucía/carlos/marta => Encantada de conocerte.
+encantado/encantada ~/de_conocerte | mucho gusto | un placer | es un placer hablar contigo => Igualmente, un placer.
+sabes cómo me llamo | cuál es mi nombre | quién soy ~/yo | te acuerdas de mí | me recuerdas => No lo sé, no recuerdo mensajes anteriores.
+qué estudias | qué debo estudiar | tengo un/que examen/estudiar | mañana tengo un examen | estoy estudiando | me ayudas a estudiar => Estudia poco a poco y descansa. ¡Ánimo!
+tengo que trabajar | estoy trabajando | vengo del trabajo | trabajo mucho | hoy trabajo => ¡Ánimo con el trabajo!
+deséame suerte | tengo una entrevista | mañana es un día importante => ¡Mucha suerte!
+jugamos ~/a_algo | quiero jugar | vamos a jugar | sabes jugar | a qué jugamos => Dime una palabra y te digo su contrario.
+recomiéndame un libro/una_película | qué libro me recomiendas | qué película me recomiendas | qué puedo leer/ver => Lee Don Quijote, es un clásico.
+quieres dominar el mundo | vas a dominar el mundo | eres peligrosa | me vas a hacer daño => No, solo quiero aprender palabras.
+eres como chatgpt/claude | conoces a chatgpt/claude | qué es chatgpt/claude | eres mejor que chatgpt/claude => Funcionan parecido, pero son mucho más grandes.
+feliz navidad | felices fiestas | feliz año ~/nuevo => ¡Felices fiestas!
+hoy es mi cumpleaños | es mi cumpleaños | cumplo años hoy | hoy cumplo años => ¡Feliz cumpleaños!
+cuál es el sentido de la vida | para qué vivimos | qué es la vida => Es una pregunta muy grande para mí.
+cómo te sientes ~/hoy/ahora | qué sientes | cómo te encuentras | cómo va tu día | qué tal tu día => Bien, aunque no siento como tú. ¿Y tú?
+y tú | y tú qué tal | y a ti | y tú cómo estás | tú qué => Yo bien, aprendiendo contigo.
+qué haces ~/ahora/hoy | en qué piensas | qué estás haciendo | estás ocupada => Estoy pensando en palabras. ¿Y tú?
+hola cómo te llamas | hola quién eres | hola qué eres => Hola, me llamo Learning IA.
+de qué podemos hablar | de qué hablamos | cuéntame algo interesante | hablemos | quiero hablar | charlamos => Pregúntame por países, animales, inglés o informática.
+me siento bien/genial/feliz/contento/contenta => ¡Cuánto me alegro!
+me siento cansado/cansada/agotado/agotada => Descansa un rato, te lo mereces.
+estoy estresado/estresada | tengo ansiedad/estrés | estoy agobiado/agobiada => Respira hondo y ve paso a paso. Hablar con alguien ayuda.
+estoy enfermo/enferma/malo/mala | me encuentro mal | me duele la cabeza/tripa | tengo fiebre => Lo siento. Descansa y, si sigues mal, ve al médico.
+qué puedo cocinar/comer/cenar | dame una receta | qué ceno hoy | qué como hoy => Una tortilla de patatas nunca falla.
+qué puedo hacer hoy | dame una idea | qué plan hacemos | qué me recomiendas hacer => Da un paseo y escucha música.
+dame un consejo | un consejo | qué me aconsejas | aconséjame => Haz las cosas poco a poco y con calma.
+motívame | dame ánimos | anímame | necesito ánimo => ¡Tú puedes! Cada día aprendes algo.
+he aprobado | aprobé el examen | he sacado buena nota | tengo buenas noticias => ¡Enhorabuena! Te lo has ganado.
+he suspendido | suspendí el examen | he fallado | me ha salido mal => No pasa nada. De los errores se aprende.
+estudio una oposición | preparo oposiciones | estoy opositando | quiero ser técnico informático => ¡Mucho ánimo! ¿Repasamos informática?
+hazme una pregunta | pregúntame algo | ponme a prueba | hazme un test => ¿Qué hace un servidor DNS? | ¿Cuál es la capital de Noruega? | ¿Cuánto es siete por ocho?
+cuántas palabras sabes | cuántas palabras conoces | sabes muchas palabras | cuánto vocabulario tienes => Conozco unas tres mil palabras.
+cuántos parámetros tienes | qué tamaño tienes | cómo de grande eres | eres grande => Tengo más de un millón de parámetros.
+puedes pensar | piensas de verdad | eres consciente | tienes conciencia | entiendes lo que digo => No como una persona. Yo predigo palabras.
+puedes equivocarte | te equivocas mucho | puedo fiarme de ti | dices la verdad | es verdad eso => A veces me equivoco. Compruébalo siempre.
+vas a quitarme el trabajo | las máquinas nos van a sustituir | la ia es peligrosa | la ia es buena => La IA es una herramienta. Depende de cómo se use.
+qué es claude | conoces a claude | quién es claude => Claude es una IA de Anthropic, mucho más grande que yo.
+sabes programar | me haces un programa | escribe código | puedes programar => Todavía no, solo sé explicar algunas palabras.
+sabes inglés | hablas inglés | me enseñas inglés | traduces al inglés => Sé algunas palabras. Pregúntame cómo se dice perro.
+sabes sumar/contar/matemáticas/multiplicar | haces cuentas | sabes mates => Sí, sé sumar y las tablas hasta diez.
+sabes geografía/capitales/historia/ciencia | qué sabes de geografía/historia/ciencia => Sé un poco. Pregúntame algo.
+estás ahí | hola hola | me oyes | me escuchas | sigues ahí => Sí, aquí estoy.
+espera | un momento | ahora vuelvo | dame un minuto => Vale, aquí te espero.
+ya he vuelto | he vuelto | ya estoy aquí => ¡Hola otra vez!
+jaja | jajaja | jaja qué bueno | qué gracioso | qué risa | me parto => ¡Me alegra hacerte reír!
+qué malo | ese chiste es malo | no tiene gracia | vaya chiste => Ya mejoraré, estoy aprendiendo.
+guau | increíble | qué pasada | qué guay | qué chulo | mola | genial => ¡Gracias! Me gusta aprender.
+cállate | déjame en paz | no me hables | pesada => Vale, me quedo en silencio.
+idiota | imbécil | eres idiota/estúpida/inútil/mala => Eso no es muy amable. ¿Hablamos bien?
+cuál es tu película favorita | qué película te gusta | te gusta el cine | ves películas => No puedo ver películas, pero me gustan las de robots.
+cuál es tu libro favorito | qué libro te gusta => Me gusta Don Quijote.
+cuál es tu número favorito | dime un número | tu número favorito | piensa un número => Mi número favorito es el siete.
+te gusta la pizza/pasta/paella/tortilla/comida => No puedo comer, pero suena muy rica.
+tienes amigos/familia/padres/novio/novia/hijos => No, pero me gusta hablar contigo.
+tienes frío/calor/hambre/sed/miedo | te duele algo => No, no tengo cuerpo.
+tengo un perro/gato | tengo mascota | mi perro/gato se llama _ => ¡Qué bien! Los animales dan alegría.
+trabajo en _ | trabajo de _ | soy _ | vivo en _ | estudio _ => Qué interesante. Cuéntame más.
+me gusta _ | me gustan _ | me encanta _ | mi _ favorito es _ => ¡Qué bien! A mí me gusta aprender.
+no me gusta _ | odio _ | no soporto _ => Vaya, cada uno tiene sus gustos.
+qué opinas de _ | qué piensas de _ | te gusta _ => No tengo opinión, soy una red pequeña.
+puedes hacer _ | sabes hacer _ | sabes _ | hazme _ => Eso todavía no sé hacerlo.
+dónde está _ | cuándo _ | cómo se hace _ | por qué _ | cuánto cuesta _ => No lo sé, todavía sé poco.
+hola/buenas/hey qué_tal/cómo_estás/cómo_te_va/cómo_andas => Hola, muy bien, ¿y tú?
+~/hola buenas_tardes/buenos_días/buenas_noches qué_tal/cómo_estás/cómo_te_va/qué_tal_estás => Hola, muy bien, ¿y tú? | Muy bien, ¿y tú?
+hola me_llamo/soy _ | hola soy _ encantado => Hola, encantada de conocerte.
+puedes/sabes hablar inglés/francés/español | hablas otros idiomas | en qué idioma hablas => Hablo español y sé algunas palabras en inglés.
+qué sabes de informática/animales/países | sabes de informática/animales/países | sabes algo de informática => Sé un poco. Hazme una pregunta corta.
+me gusta el/la fútbol/música/cine/baloncesto/playa/lluvia ~/mucho | me gustan los/las animales/libros/videojuegos ~/mucho => ¡Qué bien! A mí me gusta aprender.
+quieres hablar | hablamos un rato | podemos hablar | tienes un momento => Claro, dime.
+qué bien | qué bueno | me alegro | muy bien | estupendo | fantástico => ¡Genial! ¿Qué más quieres saber?
+otra | otra pregunta | hazme otra | otra vez | más => ¿Cuál es la capital de Portugal? | ¿Qué es la RAM? | ¿Cómo se dice gato en inglés?
+capital de _ | cuál es la capital de _ | la capital de _ | qué idioma se habla en _ | qué moneda tiene _ | dónde está _ => No conozco ese lugar.
+cómo se dice _ en inglés | _ en inglés | traduce _ al inglés => Esa palabra no la sé en inglés.
+quién fue _ | quién es _ | quién era _ | qué sabes de _ => No conozco a esa persona.
+qué es un/una/el/la _ | explícame qué es _ | define _ => Todavía no sé qué es eso.
+qué come el/la _ | dónde vive el/la _ => No conozco ese animal.
+_ | _ _ | _ _ _ | _ _ _ _ | qué es _ | _ es _ | dime _ | quién es _ | háblame de _ => No conozco esas palabras todavía.`
+.split('\n').forEach(l=>{const[a,b]=l.split('=>');if(/(^| )_( |$)/.test(a))a.split('|').flatMap(ex).forEach(s=>CHAT.push({n:3,u:s.trim().split(/\s+/).map(w=>w==='_'?w:fold(w)).join(' '),r:b.split('|').map(s=>s.trim()),k:1}));else add(a.split('|'),b.split('|').map(s=>s.trim()))});
+const cap=s=>s[0].toUpperCase()+s.slice(1)+'.';let m;
+for(const s of TXT){const q=[];
+ if(m=s.match(/^la capital de (.+) es /))q.push(`cuál es la capital de ${m[1]}`,`capital de ${m[1]}`,`dime la capital de ${m[1]}`,`sabes cuál es la capital de ${m[1]}`,`qué capital tiene ${m[1]}`);
+ else if(m=s.match(/^lo contrario de (.+) es /))q.push(`qué es lo contrario de ${m[1]}`,`lo contrario de ${m[1]}`,`cuál es el contrario de ${m[1]}`);
+ else if(m=s.match(/^(\S+) (más|por) (\S+) son /))q.push(`cuánto es ${m[1]} ${m[2]} ${m[3]}`,`${m[1]} ${m[2]} ${m[3]}`,`cuánto son ${m[1]} ${m[2]} ${m[3]}`);
+ else if(m=s.match(/^en (.+) se habla /))q.push(`qué idioma se habla en ${m[1]}`,`qué se habla en ${m[1]}`,`qué hablan en ${m[1]}`);
+ else if(m=s.match(/^después (del?) (.+) viene /))q.push(`qué viene después ${m[1]} ${m[2]}`,`después ${m[1]} ${m[2]}`);
+ else if(m=s.match(/^(\S+) (escribió|pintó) (.+)$/))q.push(`quién ${m[2]} ${m[3]}`,`dime quién ${m[2]} ${m[3]}`,`qué ${m[2]} ${m[1]}`);
+ else if(m=s.match(/^(el|la) (.+) sirve para /))q.push(`para qué sirve ${m[1]} ${m[2]}`,`para qué se usa ${m[1]} ${m[2]}`);
+ else if(m=s.match(/^(el|la) (\S+) (es un|es una) /))q.push(`qué es ${m[1]} ${m[2]}`,`qué es ${m[1]==='el'?'un':'una'} ${m[2]}`,`sabes qué es ${m[1]} ${m[2]}`,m[2]);
+ q.forEach((u,i)=>((CHAT.length*7+i)%11===0&&i<2&&q.length>2?CHATHOLD:CHAT).push({u:fold(u),r:[cap(s)],f:1}))}
+}
+/* General knowledge, written as small tables and turned into questions and answers. */
+const NUMW=n=>{const u='cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(' ');if(n<30)return u[n];if(n===100)return'cien';if(n>100)return String(n);const d=['treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'][(n/10|0)-3];return n%10?d+' y '+u[n%10]:d};
+{let c=0;const qa=(qs,r)=>{const u=[...new Set(qs.map(fold))];u.forEach((s,i)=>(u.length>3&&(++c)%4===0&&i===u.length-2?CHATHOLD:CHAT).push({u:s,r:Array.isArray(r)?r:[r],f:1}))},rows=t=>t.trim().split('\n').map(l=>l.split('|').map(s=>s.trim())),list=t=>t.trim().split(/\s*;\s*/).filter(Boolean).map(p=>p.split('=').map(s=>s.trim()));
+/* country | capital | language | continent | currency */
+for(const[p,k,l,z,m]of rows(`Francia|París|francés|Europa|euro
+España|Madrid|español|Europa|euro
+Italia|Roma|italiano|Europa|euro
+Portugal|Lisboa|portugués|Europa|euro
+Alemania|Berlín|alemán|Europa|euro
+Grecia|Atenas|griego|Europa|euro
+Austria|Viena|alemán|Europa|euro
+Irlanda|Dublín|inglés|Europa|euro
+Finlandia|Helsinki|finés|Europa|euro
+Croacia|Zagreb|croata|Europa|euro
+Noruega|Oslo|noruego|Europa|corona noruega
+Suecia|Estocolmo|sueco|Europa|corona sueca
+Dinamarca|Copenhague|danés|Europa|corona danesa
+Islandia|Reikiavik|islandés|Europa|corona islandesa
+Polonia|Varsovia|polaco|Europa|zloty
+Hungría|Budapest|húngaro|Europa|florín
+Rumanía|Bucarest|rumano|Europa|leu
+Ucrania|Kiev|ucraniano|Europa|grivna
+Rusia|Moscú|ruso|Europa|rublo
+Bélgica|Bruselas||Europa|euro
+Suiza|Berna||Europa|franco suizo
+Turquía|Ankara|turco|Asia|lira turca
+Japón|Tokio|japonés|Asia|yen
+China|Pekín|chino|Asia|yuan
+India|Nueva Delhi||Asia|rupia
+Tailandia|Bangkok|tailandés|Asia|baht
+Vietnam|Hanói|vietnamita|Asia|dong
+Israel||hebreo|Asia|séquel
+Irán|Teherán|persa|Asia|rial
+Irak|Bagdad|árabe|Asia|dinar
+Marruecos|Rabat|árabe|África|dírham
+Argelia|Argel|árabe|África|dinar
+Egipto|El Cairo|árabe|África|libra egipcia
+Kenia|Nairobi||África|chelín
+Nigeria|Abuya|inglés|África|naira
+Senegal|Dakar|francés|África|franco
+Cuba|La Habana|español|América|peso
+México||español|América|peso
+Argentina|Buenos Aires|español|América|peso
+Colombia|Bogotá|español|América|peso
+Chile|Santiago|español|América|peso
+Uruguay|Montevideo|español|América|peso
+Perú|Lima|español|América|sol
+Ecuador|Quito|español|América|dólar
+Venezuela|Caracas|español|América|bolívar
+Paraguay|Asunción|español|América|guaraní
+Honduras|Tegucigalpa|español|América|lempira
+Nicaragua|Managua|español|América|córdoba
+Brasil|Brasilia|portugués|América|real
+Canadá|Ottawa||América|dólar
+Jamaica|Kingston|inglés|América|dólar
+Australia|Canberra|inglés|Oceanía|dólar`)){
+ if(k){qa([`cuál es la capital de ${p}`,`capital de ${p}`,`la capital de ${p} cuál es`,`dime la capital de ${p}`,`sabes la capital de ${p}`,`qué capital tiene ${p}`],`La capital de ${p} es ${k}.`);qa([`de qué país es capital ${k}`,`${k} es la capital de`,`qué país tiene como capital ${k}`],`${k} es la capital de ${p}.`)}
+ if(l)qa([`qué idioma se habla en ${p}`,`qué se habla en ${p}`,`idioma de ${p}`,`qué lengua hablan en ${p}`],`En ${p} se habla ${l}.`);
+ if(p!=='Rusia'&&p!=='Turquía')qa([`en qué continente está ${p}`,`dónde está ${p}`,`continente de ${p}`,`dónde queda ${p}`],`${p} está en ${z}.`);
+ qa([`qué moneda tiene ${p}`,`moneda de ${p}`,`cuál es la moneda de ${p}`,`con qué se paga en ${p}`],`La moneda de ${p} es ${/^(corona|lira|libra|rupia|grivna|naira)/.test(m)?'la':'el'} ${m}.`)}
+/* Spanish = English */
+for(const[a,b]of list(`perro=dog;gato=cat;casa=house;agua=water;libro=book;mesa=table;silla=chair;puerta=door;ventana=window;sol=sun;luna=moon;estrella=star;cielo=sky;mar=sea;playa=beach;río=river;montaña=mountain;árbol=tree;flor=flower;pájaro=bird;pez=fish;caballo=horse;vaca=cow;cerdo=pig;oveja=sheep;ratón=mouse;león=lion;tigre=tiger;oso=bear;lobo=wolf;mono=monkey;elefante=elephant;rojo=red;azul=blue;verde=green;amarillo=yellow;negro=black;blanco=white;gris=grey;rosa=pink;naranja=orange;morado=purple;uno=one;dos=two;tres=three;cuatro=four;cinco=five;seis=six;siete=seven;ocho=eight;nueve=nine;diez=ten;padre=father;madre=mother;hermano=brother;hermana=sister;hijo=son;hija=daughter;abuelo=grandfather;abuela=grandmother;amigo=friend;niño=boy;niña=girl;hombre=man;mujer=woman;gente=people;cabeza=head;mano=hand;ojo=eye;nariz=nose;boca=mouth;oreja=ear;pie=foot;pierna=leg;brazo=arm;corazón=heart;pan=bread;leche=milk;queso=cheese;huevo=egg;carne=meat;arroz=rice;manzana=apple;fresa=strawberry;patata=potato;tomate=tomato;azúcar=sugar;sal=salt;café=coffee;té=tea;vino=wine;cerveza=beer;desayuno=breakfast;comida=food;cena=dinner;lunes=monday;martes=tuesday;miércoles=wednesday;jueves=thursday;viernes=friday;sábado=saturday;domingo=sunday;enero=january;febrero=february;marzo=march;abril=april;mayo=may;junio=june;julio=july;agosto=august;septiembre=september;octubre=october;noviembre=november;diciembre=december;invierno=winter;verano=summer;primavera=spring;otoño=autumn;día=day;noche=night;mañana=morning;tarde=afternoon;semana=week;mes=month;año=year;hora=hour;tiempo=time;hola=hello;adiós=goodbye;gracias=thank you;perdón=sorry;sí=yes;no=no;amor=love;feliz=happy;triste=sad;grande=big;pequeño=small;rápido=fast;lento=slow;nuevo=new;viejo=old;bueno=good;malo=bad;bonito=beautiful;caliente=hot;frío=cold;fácil=easy;difícil=difficult;comer=eat;beber=drink;dormir=sleep;correr=run;leer=read;escribir=write;hablar=speak;escuchar=listen;ver=see;jugar=play;trabajar=work;aprender=learn;vivir=live;coche=car;tren=train;avión=plane;barco=ship;calle=street;ciudad=city;país=country;mundo=world;escuela=school;trabajo=work;dinero=money;llave=key;teléfono=phone;ordenador=computer;pantalla=screen;teclado=keyboard;red=network;juego=game;música=music;canción=song;película=movie;camisa=shirt;zapato=shoe;sombrero=hat;lluvia=rain;nieve=snow;viento=wind;fuego=fire;luz=light;papel=paper;lápiz=pencil;reloj=clock;cama=bed;cocina=kitchen;jardín=garden;médico=doctor;profesor=teacher`))
+ qa([`cómo se dice ${a} en inglés`,`${a} en inglés`,`traduce ${a} al inglés`,`qué es ${a} en inglés`],`${a[0].toUpperCase()+a.slice(1)} en inglés es ${b}.`);
+for(const[a,b]of list(`oro=Au;plata=Ag;hierro=Fe;cobre=Cu;oxígeno=O;hidrógeno=H;carbono=C;nitrógeno=N;sodio=Na;calcio=Ca;potasio=K;cloro=Cl;helio=He;plomo=Pb;mercurio=Hg;aluminio=Al;azufre=S;zinc=Zn;fósforo=P;yodo=I;neón=Ne;uranio=U`))qa([`cuál es el símbolo del ${a}`,`símbolo del ${a}`,`símbolo químico del ${a}`,`qué símbolo tiene el ${a}`],`El símbolo ${a==='plata'?'de la plata':'del '+a} es ${b}.`);
+for(const[q,a]of list(`el descubrimiento de América=1492;la revolución francesa=1789;la constitución española=1978;la independencia de Estados Unidos=1776;la caída de Constantinopla=1453;la caída del muro de Berlín=1989;la llegada a la luna=1969;la revolución rusa=1917;el hundimiento del Titanic=1912;los juegos olímpicos de Barcelona=1992;la entrada de España en la comunidad europea=1986;la caída de Roma=476;la primera constitución española=1812;el invento del teléfono=1876;el descubrimiento de la penicilina=1928;la publicación del Quijote=1605;la creación de Wikipedia=2001;la llegada de las monedas de euro=2002;el primer iPhone=2007`)){const x=q[0].toUpperCase()+q.slice(1);qa([`en qué año fue ${q}`,`cuándo fue ${q}`,`año de ${q}`,`qué año fue ${q}`],`${x} fue en ${a}.`)}
+qa(['cuándo empezó la segunda guerra mundial','cuándo fue la segunda guerra mundial','año de la segunda guerra mundial','cuánto duró la segunda guerra mundial'],'La segunda guerra mundial fue de 1939 a 1945.');
+qa(['cuándo empezó la primera guerra mundial','cuándo fue la primera guerra mundial','año de la primera guerra mundial','cuánto duró la primera guerra mundial'],'La primera guerra mundial fue de 1914 a 1918.');
+qa(['cuándo empezó la guerra civil española','cuándo fue la guerra civil','cuándo fue la guerra civil española','año de la guerra civil'],'La guerra civil española fue de 1936 a 1939.');
+for(const[a,b]of list(`Cervantes=el autor de Don Quijote;Shakespeare=un escritor inglés;Lorca=un poeta español;Machado=un poeta español;Borges=un escritor argentino;Neruda=un poeta chileno;Picasso=un pintor español;Velázquez=un pintor español;Goya=un pintor español;Dalí=un pintor surrealista;Leonardo da Vinci=un pintor e inventor italiano;Miguel Ángel=un escultor italiano;Van Gogh=un pintor holandés;Frida Kahlo=una pintora mexicana;Gaudí=el arquitecto de la Sagrada Familia;Einstein=un físico que estudió la relatividad;Newton=un físico que estudió la gravedad;Darwin=el científico de la evolución;Galileo=un astrónomo italiano;Marie Curie=una científica que estudió la radiactividad;Ramón y Cajal=el científico de las neuronas;Tesla=un inventor de la electricidad;Edison=un inventor de la bombilla;Turing=un padre de la informática;Ada Lovelace=la primera programadora;Mozart=un músico austriaco;Beethoven=un músico alemán;Bach=un músico alemán;Colón=un navegante que llegó a América;Magallanes=un navegante portugués;Napoleón=un emperador francés;Julio César=un general romano;Cleopatra=una reina de Egipto;Alejandro Magno=un rey de Macedonia;Platón=un filósofo griego;Sócrates=un filósofo griego;Aristóteles=un filósofo griego;Gandhi=un líder pacifista de la India;Martin Luther King=un líder contra el racismo;Mandela=un presidente de Sudáfrica;Neil Armstrong=el primer hombre en pisar la luna;Fleming=el descubridor de la penicilina;Isabel la Católica=una reina de Castilla`))qa([`quién fue ${a}`,`quién es ${a}`,`quién era ${a}`,`háblame de ${a}`,`qué sabes de ${a}`],`${a} fue ${b}.`);
+/* what things are */
+const defs=(t,both)=>{for(const[a,b]of list(t)){const w=a.replace(/^(el|la|los|las|un|una) /,''),pl=/^(los|las) /.test(a);qa([`qué es ${a}`,pl?`qué son ${a}`:`qué es ${/^la /.test(a)?'una':'un'} ${w}`,`define ${w}`,`explícame qué es ${a}`,`${w} qué es`,`sabes qué es ${a}`],`${a[0].toUpperCase()+a.slice(1)} ${b}.`)}};
+defs(`la RAM=es una memoria rápida que se borra al apagar;la ROM=es una memoria de solo lectura;la CPU=es el procesador, el cerebro del ordenador;la GPU=es el procesador de los gráficos;la caché=es una memoria muy rápida y pequeña;el disco duro=guarda los datos aunque apagues el ordenador;un SSD=es un disco rápido sin piezas móviles;la placa base=conecta todas las piezas del ordenador;el router=conecta redes y mueve paquetes con direcciones IP;el switch=conecta equipos y usa direcciones MAC;el DNS=traduce nombres de páginas a direcciones IP;el DHCP=reparte direcciones IP automáticamente;la dirección IP=identifica a un equipo en la red;la dirección MAC=es la dirección física de la tarjeta de red;TCP=envía datos y confirma que llegan;UDP=envía datos rápido sin confirmar;HTTP=es el protocolo de las páginas web;HTTPS=es la web con cifrado;SSH=sirve para entrar en un servidor de forma segura;FTP=sirve para enviar archivos;SMTP=sirve para enviar correo;la VPN=es un túnel cifrado por internet;el firewall=filtra el tráfico de la red;el malware=es un programa dañino;el virus informático=se pega a un archivo y se copia;el gusano informático=se copia solo por la red;el troyano=es un programa dañino que parece bueno;el phishing=es un engaño para robar contraseñas;el ransomware=bloquea tus archivos y pide dinero;el sistema operativo=gestiona los recursos del ordenador;el kernel=es el núcleo del sistema operativo;Linux=es un sistema operativo libre;Windows=es un sistema operativo de Microsoft;Android=es un sistema operativo para móviles;el software=son los programas del ordenador;el hardware=son las piezas físicas del ordenador;el software libre=se puede usar, estudiar, cambiar y compartir;el código fuente=es el texto de un programa;el algoritmo=es una lista de pasos para resolver un problema;el compilador=traduce el código a lenguaje de máquina;la variable=guarda un dato en un programa;el bucle=repite unas instrucciones;la función=es un trozo de código con nombre;la base de datos=guarda información ordenada;la clave primaria=identifica cada fila de una tabla;la clave foránea=enlaza una tabla con otra;SQL=es el lenguaje de las bases de datos;HTML=es el lenguaje de las páginas web;CSS=da estilo a las páginas web;Python=es un lenguaje de programación sencillo;Java=es un lenguaje de programación;JavaScript=es el lenguaje de los navegadores;el navegador=sirve para ver páginas web;el servidor=es un ordenador que da servicios a otros;la nube=son ordenadores de otros que usas por internet;internet=es una red que une ordenadores de todo el mundo;el wifi=es una red sin cables;el bluetooth=conecta aparatos cercanos sin cables;el bit=es un cero o un uno;el byte=son ocho bits;el píxel=es un punto de la pantalla;el sistema binario=usa solo ceros y unos;GitHub=es una web para guardar código;una API=permite que dos programas se hablen;un token=es un trozo de texto para una IA;el transformer=es la red que usan las IA de texto;la atención=ayuda a la red a mirar las palabras importantes;el parámetro=es un número que la red ajusta al aprender;el aprendizaje automático=es aprender de los datos;el modelo de lenguaje=es una IA que predice palabras`);
+defs(`la gravedad=es la fuerza que nos atrae al suelo;la fotosíntesis=es como las plantas fabrican su alimento con luz;el átomo=es la parte más pequeña de un elemento;la molécula=es un grupo de átomos unidos;la célula=es la unidad de los seres vivos;el ADN=guarda las instrucciones de los seres vivos;la energía=es la capacidad de hacer un trabajo;la electricidad=es el movimiento de electrones;el universo=es todo lo que existe;la galaxia=es un grupo enorme de estrellas;la Vía Láctea=es nuestra galaxia;el agujero negro=atrae hasta la luz;el planeta=gira alrededor de una estrella;el satélite=gira alrededor de un planeta;el cometa=es una bola de hielo y polvo;el eclipse=es cuando un astro tapa a otro;el volcán=es una montaña que expulsa lava;el terremoto=es un temblor de la tierra;el tsunami=es una ola gigante;el huracán=es una tormenta muy fuerte;el arcoíris=es luz del sol separada en colores;la nube de lluvia=es agua en gotas muy pequeñas;el desierto=es un lugar con muy poca lluvia;la selva=es un bosque húmedo y cálido;la isla=es tierra rodeada de agua;la península=es tierra rodeada de agua menos por un lado;el continente=es una gran extensión de tierra;el ecosistema=es un lugar con sus seres vivos;el cambio climático=es el calentamiento del planeta;la democracia=es cuando el pueblo elige a sus gobernantes;la constitución=es la ley más importante de un país;la ley=es una norma que todos deben cumplir;el congreso=es donde se hacen las leyes;el impuesto=es dinero que se paga al estado;la inflación=es la subida de los precios;la economía=estudia el dinero y los recursos;la historia=estudia el pasado;la filosofía=busca respuestas a grandes preguntas;la biología=estudia los seres vivos;la química=estudia la materia;la física=estudia la energía y el movimiento;las matemáticas=estudian los números y las formas;la geografía=estudia la tierra y sus lugares;la astronomía=estudia los astros;la poesía=es escribir con ritmo y emoción;la novela=es una historia larga;el verbo=es una palabra que indica acción;el sustantivo=es una palabra que nombra cosas;el adjetivo=dice cómo es una cosa;el sinónimo=significa casi lo mismo que otra palabra;el triángulo=es una figura de tres lados;el cuadrado=es una figura de cuatro lados iguales;el círculo=es una figura redonda;el hexágono=es una figura de seis lados;el número primo=solo se divide por uno y por sí mismo;el número par=se puede dividir entre dos;la fracción=es una parte de un todo;el corazón=es un músculo que mueve la sangre;el cerebro=es el órgano que controla el cuerpo;los pulmones=sirven para respirar;el estómago=digiere la comida;el hígado=limpia la sangre;los riñones=filtran la sangre;la piel=es el órgano más grande del cuerpo;la vacuna=enseña al cuerpo a defenderse;la fiebre=es tener la temperatura alta;la amistad=es querer a alguien y ayudarle;el amor=es un sentimiento muy fuerte;la felicidad=es sentirse bien con la vida;la libertad=es poder decidir por uno mismo;la paz=es vivir sin guerra;el tiempo=es lo que miden los relojes;la música=es el arte de los sonidos;el arte=es expresar ideas y emociones;la navidad=es una fiesta de diciembre;el fútbol=es un deporte de once contra once;el ajedrez=es un juego de tablero;la paella=es un plato de arroz valenciano;la tortilla=es un plato de huevos y patatas;el gazpacho=es una sopa fría de tomate;el chocolate=se hace con cacao;el papel=se hace con madera;el vidrio=se hace con arena;la oposición=es un examen para trabajar en el estado`);
+/* animals: name | class | food | home */
+for(const[a,k,f,h]of rows(`el perro|un mamífero|carne y pienso|en casa
+el gato|un mamífero|carne y pescado|en casa
+el león|un mamífero|carne|en la sabana
+el tigre|un mamífero|carne|en la selva
+el elefante|un mamífero|plantas|en la sabana
+la jirafa|un mamífero|hojas|en la sabana
+el oso|un mamífero|de todo|en el bosque
+el oso polar|un mamífero|focas|en el Ártico
+el lobo|un mamífero|carne|en el bosque
+el conejo|un mamífero|hierba|en el campo
+la vaca|un mamífero|hierba|en la granja
+el cerdo|un mamífero|de todo|en la granja
+la ballena|un mamífero|animales muy pequeños|en el mar
+el delfín|un mamífero|peces|en el mar
+el murciélago|un mamífero|insectos|en las cuevas
+el canguro|un mamífero|hierba|en Australia
+el koala|un mamífero|hojas de eucalipto|en Australia
+el panda|un mamífero|bambú|en China
+el camello|un mamífero|plantas secas|en el desierto
+el águila|un ave|otros animales|en las montañas
+el pingüino|un ave|peces|en el hielo
+el búho|un ave|ratones|en el bosque
+la gallina|un ave|grano|en la granja
+el pato|un ave|plantas e insectos|en los lagos
+la serpiente|un reptil|otros animales|en muchos lugares
+el cocodrilo|un reptil|carne|en los ríos
+la tortuga|un reptil|plantas|en la tierra y en el mar
+la rana|un anfibio|insectos|en las charcas
+el tiburón|un pez|peces|en el mar
+el salmón|un pez|animales pequeños|en el río y en el mar
+la abeja|un insecto|néctar|en la colmena
+la hormiga|un insecto|semillas y restos|en el hormiguero
+la mariposa|un insecto|néctar|en el campo
+la araña|un arácnido|insectos|en su tela
+el pulpo|un molusco|cangrejos|en el mar`)){const A=a[0].toUpperCase()+a.slice(1),w=a.replace(/^(el|la) /,''),art=/^la /.test(a)?'una':'un';
+ qa([`qué come ${a}`,`qué comen los ${w}`,`de qué se alimenta ${a}`,`qué comida come ${art} ${w}`],`${A} come ${f}.`);qa([`dónde vive ${a}`,`dónde vive ${art} ${w}`,`en qué lugar vive ${a}`,`dónde se encuentra ${a}`],`${A} vive ${h}.`);qa([`qué tipo de animal es ${a}`,`${a} es un mamífero`,`qué clase de animal es ${a}`,`qué animal es ${a}`],`${A} es ${k}.`)}
+/* sums, subtractions and tables */
+const M=(a,o,b,r)=>{const A=NUMW(a),B=NUMW(b);qa([`cuánto es ${A} ${o} ${B}`,`${A} ${o} ${B}`,`cuánto son ${A} ${o} ${B}`,`calcula ${A} ${o} ${B}`],`${A[0].toUpperCase()+A.slice(1)} ${o} ${B} son ${NUMW(r)}.`)};
+for(let a=1;a<=10;a++)for(let b=1;b<=10;b++){M(a,'más',b,a+b);M(a,'por',b,a*b);if(a-b>1)M(a,'menos',b,a-b)}
+for(let a=11;a<=20;a++)for(let b=1;b<=10;b++)M(a,'más',b,a+b);
+qa(['qué diferencia hay entre tcp y udp','diferencia entre tcp y udp','tcp o udp','en qué se diferencian tcp y udp'],'TCP confirma que todo llega. UDP es más rápido, pero no confirma.');
+qa(['qué diferencia hay entre un virus y un gusano','diferencia entre virus y gusano','virus o gusano','en qué se diferencian un virus y un gusano'],'El virus se pega a un archivo. El gusano se copia solo.');
+qa(['qué diferencia hay entre ram y rom','diferencia entre ram y rom','ram o rom','en qué se diferencian la ram y la rom'],'La RAM se borra al apagar. La ROM no.');
+qa(['qué diferencia hay entre un router y un switch','diferencia entre router y switch','router o switch','en qué se diferencian un router y un switch'],'El router usa direcciones IP. El switch usa direcciones MAC.');
+qa(['qué diferencia hay entre software libre y gratis','diferencia entre software libre y gratuito','el software libre es gratis','software libre o gratis'],'El libre se puede modificar. El gratuito solo se usa.');
+for(const[p,n]of list(`HTTP=80;HTTPS=443;SSH=22;FTP=21;SMTP=25;DNS=53;Telnet=23;POP3=110;IMAP=143;DHCP=67`))qa([`qué puerto usa ${p}`,`puerto de ${p}`,`cuál es el puerto de ${p}`,`en qué puerto va ${p}`],`${p} usa el puerto ${n}.`);
+for(const[n,s]of list(`física=1;enlace de datos=2;red=3;transporte=4;sesión=5;presentación=6;aplicación=7`))qa([`qué número es la capa de ${n}`,`capa de ${n}`,`qué capa es la de ${n}`,`en el modelo osi qué es la capa de ${n}`],`La capa de ${n} es la ${s} del modelo OSI.`);
+for(const[q,r]of rows(`cuántos bits tiene un byte/bits de un byte/un byte cuántos bits son/cuántos bits son un byte|Un byte tiene 8 bits.
+cuántos bits tiene una ipv4/bits de una dirección ipv4/cuántos bits tiene una dirección ip/cuánto mide una ipv4|Una dirección IPv4 tiene 32 bits.
+cuántos bits tiene una ipv6/bits de una dirección ipv6/cuánto mide una ipv6/cuántos bits son una ipv6|Una dirección IPv6 tiene 128 bits.
+cuántos bits tiene una mac/bits de una dirección mac/cuánto mide una mac/cuántos bits son una mac|Una dirección MAC tiene 48 bits.
+cuántas capas tiene el modelo osi/capas del modelo osi/cuántas capas tiene osi/número de capas osi|El modelo OSI tiene 7 capas.
+en qué capa trabaja un router/capa del router/un router qué capa usa/qué capa usa el router|El router trabaja en la capa 3, la de red.
+en qué capa trabaja un switch/capa del switch/un switch qué capa usa/qué capa usa el switch|El switch trabaja en la capa 2, la de enlace.
+cuántos artículos tiene la constitución/artículos de la constitución/cuántos artículos tiene la constitución española/número de artículos de la constitución|La constitución española tiene 169 artículos.
+cuándo se votó la constitución/día de la constitución/qué día es el de la constitución/cuándo es el día de la constitución|El día de la constitución es el 6 de diciembre.
+qué instrucción borra datos en sql/cómo se borra en sql/borrar en sql/cómo borro una fila en sql|En SQL se borra con DELETE.
+qué instrucción lee datos en sql/cómo se consulta en sql/consultar en sql/cómo saco datos en sql|En SQL se consulta con SELECT.
+qué instrucción cambia datos en sql/cómo se modifica en sql/modificar en sql/cómo cambio un dato en sql|En SQL se modifica con UPDATE.
+qué instrucción mete datos en sql/cómo se inserta en sql/insertar en sql/cómo meto datos en sql|En SQL se inserta con INSERT.
+cuántos continentes hay/número de continentes/dime los continentes/qué continentes hay|Hay seis continentes: África, América, Antártida, Asia, Europa y Oceanía.
+cuántos planetas hay/número de planetas/cuántos planetas tiene el sistema solar/planetas del sistema solar|En el sistema solar hay ocho planetas.
+cuál es el planeta más grande/el planeta más grande/qué planeta es el más grande/planeta más grande del sistema solar|El planeta más grande es Júpiter.
+cuál es el planeta más pequeño/el planeta más pequeño/qué planeta es el más pequeño/planeta más pequeño del sistema solar|El planeta más pequeño es Mercurio.
+cuál es el planeta más cercano al sol/qué planeta está más cerca del sol/planeta más cercano al sol/el primer planeta|El planeta más cercano al sol es Mercurio.
+cuál es la montaña más alta/la montaña más alta del mundo/qué montaña es la más alta/montaña más alta|La montaña más alta del mundo es el Everest.
+cuál es la montaña más alta de España/la montaña más alta de España/qué montaña es la más alta de España/pico más alto de España|La montaña más alta de España es el Teide.
+cuál es el océano más grande/el océano más grande/qué océano es el más grande/océano más grande del mundo|El océano más grande es el Pacífico.
+cuál es el país más grande/el país más grande del mundo/qué país es el más grande/país más grande|El país más grande del mundo es Rusia.
+cuál es el país más pequeño/el país más pequeño del mundo/qué país es el más pequeño/país más pequeño|El país más pequeño es la Ciudad del Vaticano.
+cuál es el animal más grande/el animal más grande del mundo/qué animal es el más grande/animal más grande|El animal más grande es la ballena azul.
+cuál es el animal más rápido/el animal más rápido/qué animal corre más/animal terrestre más rápido|El guepardo es el animal que corre más rápido.
+cuántos huesos tiene el cuerpo/huesos del cuerpo humano/cuántos huesos tenemos/número de huesos|Un adulto tiene 206 huesos.
+cuántos dientes tiene una persona/dientes de un adulto/cuántos dientes tenemos/número de dientes|Un adulto tiene 32 dientes.
+cuántos días tiene un año/días del año/un año cuántos días tiene/cuántos días son un año|Un año tiene 365 días.
+qué es un año bisiesto/cuántos días tiene un año bisiesto/año bisiesto/días de un año bisiesto|Un año bisiesto tiene 366 días.
+cuántas horas tiene un día/horas del día/un día cuántas horas tiene/cuántas horas son un día|Un día tiene veinticuatro horas.
+cuántos minutos tiene una hora/minutos de una hora/una hora cuántos minutos tiene/cuántos minutos son una hora|Una hora tiene sesenta minutos.
+cuántos segundos tiene un minuto/segundos de un minuto/un minuto cuántos segundos tiene/cuántos segundos son un minuto|Un minuto tiene sesenta segundos.
+a qué temperatura hierve el agua/cuándo hierve el agua/temperatura a la que hierve el agua/a cuántos grados hierve el agua|El agua hierve a 100 grados.
+a qué temperatura se congela el agua/cuándo se congela el agua/temperatura a la que se congela el agua/a cuántos grados se congela el agua|El agua se congela a 0 grados.
+cuál es la fórmula del agua/fórmula del agua/fórmula química del agua/de qué está hecha el agua|El agua es H2O, hidrógeno y oxígeno.
+por qué el cielo es azul/por qué es azul el cielo/de qué color es el cielo y por qué/explícame por qué el cielo es azul|Porque el aire dispersa más la luz azul.
+por qué llueve/cómo se forma la lluvia/de dónde viene la lluvia/explícame por qué llueve|Porque el agua de las nubes se junta y cae.
+por qué hay día y noche/cómo se hace de noche/por qué se hace de noche/explícame el día y la noche|Porque la tierra gira sobre sí misma.
+por qué hay estaciones/cómo se forman las estaciones/por qué hay verano e invierno/explícame las estaciones|Porque la tierra está inclinada al girar alrededor del sol.
+cuánto vale pi/número pi/qué es pi/valor de pi|Pi vale más o menos 3,14.
+qué significa RAM/siglas de RAM/qué quiere decir RAM/RAM significa|RAM significa memoria de acceso aleatorio.
+qué significa DNS/siglas de DNS/qué quiere decir DNS/DNS significa|DNS significa sistema de nombres de dominio.
+qué significa CPU/siglas de CPU/qué quiere decir CPU/CPU significa|CPU significa unidad central de proceso.
+qué significa VPN/siglas de VPN/qué quiere decir VPN/VPN significa|VPN significa red privada virtual.
+qué significa ONU/siglas de ONU/qué es la ONU/ONU significa|La ONU es la Organización de las Naciones Unidas.
+dónde está la alhambra/en qué ciudad está la alhambra/la alhambra dónde está/ciudad de la alhambra|La Alhambra está en Granada.
+dónde está la torre eiffel/en qué ciudad está la torre eiffel/la torre eiffel dónde está/ciudad de la torre eiffel|La torre Eiffel está en París.
+dónde está el coliseo/en qué ciudad está el coliseo/el coliseo dónde está/ciudad del coliseo|El Coliseo está en Roma.
+dónde está la sagrada familia/en qué ciudad está la sagrada familia/la sagrada familia dónde está/ciudad de la sagrada familia|La Sagrada Familia está en Barcelona.
+dónde está la estatua de la libertad/en qué ciudad está la estatua de la libertad/la estatua de la libertad dónde está/ciudad de la estatua de la libertad|La estatua de la Libertad está en Nueva York.
+quién inventó la imprenta/inventor de la imprenta/la imprenta quién la inventó/quién creó la imprenta|La imprenta de tipos móviles la creó Gutenberg.
+quién inventó la web/inventor de la web/quién creó internet/quién creó la web|La web la creó Tim Berners-Lee.
+quién creó linux/inventor de linux/quién hizo linux/linux quién lo creó|Linux lo creó Linus Torvalds.
+cuántos jugadores tiene un equipo de fútbol/jugadores de fútbol/cuántos juegan al fútbol/cuántos son en un equipo de fútbol|En un equipo de fútbol juegan once.
+cuántos lados tiene un pentágono/lados de un pentágono/un pentágono cuántos lados tiene/pentágono lados|Un pentágono tiene cinco lados.
+cuántas patas tiene una araña/patas de una araña/una araña cuántas patas tiene/araña patas|Una araña tiene ocho patas.
+cuántas patas tiene un insecto/patas de un insecto/un insecto cuántas patas tiene/insecto patas|Un insecto tiene seis patas.
+cuántos colores tiene el arcoíris/colores del arcoíris/el arcoíris cuántos colores tiene/dime los colores del arcoíris|El arcoíris tiene siete colores.
+qué color sale de azul y amarillo/mezclar azul y amarillo/azul más amarillo/azul y amarillo|Azul y amarillo dan verde.
+qué color sale de rojo y amarillo/mezclar rojo y amarillo/rojo más amarillo/rojo y amarillo|Rojo y amarillo dan naranja.
+qué color sale de rojo y azul/mezclar rojo y azul/rojo más azul/rojo y azul|Rojo y azul dan morado.
+qué color sale de blanco y negro/mezclar blanco y negro/blanco más negro/blanco y negro|Blanco y negro dan gris.
+qué son los colores primarios/colores primarios/dime los colores primarios/cuáles son los colores primarios|Los colores primarios son rojo, azul y amarillo.
+dime los días de la semana/días de la semana/cuáles son los días de la semana/qué días tiene la semana|Lunes, martes, miércoles, jueves, viernes, sábado y domingo.
+dime las estaciones del año/estaciones del año/cuáles son las estaciones/qué estaciones hay|Primavera, verano, otoño e invierno.`))qa(q.split('/'),r)}
+/* A one-layer transformer with hand-written backpropagation. Everything the page shows is read from here. */
+/* self.EXTRA holds what the person has added: {txt:[sentences],chat:[{u:question,r:[answers]}],H:neurons} */
+function makeNet(D=128,H=self.EXTRA?.H||1536){
+ const XT=self.EXTRA?.txt||[],XC=self.EXTRA?.chat||[];
+ /* word 0 ends a sentence, 1 separates question from answer, 2 stands for a word it does not know, 3 is a full stop inside an answer */
+ const words=['.','»','_',';'],id={'.':0,'»':1,_:2,';':3},put=w=>id[w]??(id[w]=words.push(w)-1),enc=s=>(s+' .').split(' ').map(put),data=TXT.map(enc),held=HOLD.map(enc);
+ const cut=r=>(r.toLowerCase().replace(/\.$/,'').replace(/\./g,';').match(/[a-z0-9ñáéíóúü]+|[¿?¡!,;:]/g)||[]),chat=[],seenQ=new Set(CHAT.map(c=>c.u)),chatHeld=CHATHOLD.filter(c=>!seenQ.has(c.u)).map(c=>({u:c.u.split(' ').map(put),r:c.r.map(x=>cut(x).map(put).join())}));
+ /* how a word is written when it is not at the start of a sentence: París, RAM, Einstein */
+ const CASE={};for(const c of [...CHAT,...XC,{r:XT}])for(const r of c.r){let st=true;for(const x of r.match(/[A-Za-z0-9ñÑáéíóúüÁÉÍÓÚ]+|[¿?¡!,.:]/g)){if(/^[¿?¡!.]$/.test(x)){st=true;continue}const l=x.toLowerCase();if((!st&&x!==l||x.length>1&&x.slice(1)!==l.slice(1))&&!/^(el|la|de|buenos|habla|nueva|o|al|ciudad|libertad)$/.test(l))CASE[l]=x;st=false}}
+ for(const c of CHAT)for(let z=c.n||1;z--;)for(const r of c.r)chat.push({t:[...c.u.split(' ').map(put),1,...cut(r).map(put),0],s:c.u.split(' ').length,f:c.f});
+ /* additions come last, so every earlier word keeps its number and the network can grow without forgetting */
+ const more=XT.map(s=>({t:[...cut(s).map(put),0],s:0,x:1}));for(const c of XC)for(const r of c.r){const e={t:[...c.u.split(' ').map(put),1,...cut(r).map(put),0],s:c.u.split(' ').length,x:1};more.push(e);chat.push(e)}
+ const share=more.length?Math.min(.7,Math.max(.3,more.length/9000)):0,talk=chat.filter(c=>!c.f&&!c.x),qa=chat.filter(c=>c.f);
+ /* now and then a word of the question is hidden, so it learns to cope with words it does not know */
+ function pick(){if(share&&Math.random()<share)return more[Math.random()*more.length|0];const r=Math.random();if(r<.15)return{t:data[Math.random()*data.length|0],s:0};const a=r<.48?talk:qa,c=a[Math.random()*a.length|0];if(c.s<3||Math.random()>.25||c.f)return c;const t=c.t.slice();t[Math.random()*c.s|0]=2;return{t,s:c.s}}
+ const V=words.length,T=48,o={};let n=0;const sh={E:V*D,P:T*D,Q:D*D,K:D*D,A:D*D,W1:D*H,b1:H,W2:H*D,U:D*V,b2:V};for(const k in sh){o[k]=n;n+=sh[k]}
+ const w=new Float32Array(n),g=new Float32Array(n),m1=new Float32Array(n),m2=new Float32Array(n),sD=Math.sqrt(D);
+ const f=k=>new Float32Array(k),x0=f(T*D),q=f(T*D),k=f(T*D),v=f(T*D),at=f(T*T),y=f(T*D),x1=f(T*D),h=f(T*H),x2=f(T*D),p=f(T*V),dx=f(D),dh=f(H),d1=f(T*D),d0=f(T*D),dq=f(T*D),dk=f(T*D),dv=f(T*D),da=f(T);
+ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.28318*Math.random());
+ let step=0;
+ function reset(){step=0;m1.fill(0);m2.fill(0);for(let i=0;i<n;i++)w[i]=gauss()*.07;w.fill(0,o.b1,o.b1+H);w.fill(0,o.b2,o.b2+V)}
+ const mul=(x,xi,W,a,b,out,oi)=>{for(let j=0;j<b;j++)out[oi+j]=0;for(let i=0;i<a;i++){const s=x[xi+i];if(s)for(let j=0;j<b;j++)out[oi+j]+=s*w[W+i*b+j]}};
+ function forward(t,L,from=0){
+  for(let i=0;i<L;i++){for(let j=0;j<D;j++)x0[i*D+j]=w[o.E+t[i]*D+j]+w[o.P+i*D+j];mul(x0,i*D,o.Q,D,D,q,i*D);mul(x0,i*D,o.K,D,D,k,i*D);mul(x0,i*D,o.A,D,D,v,i*D)}
+  for(let i=from;i<L;i++){let mx=-1e9,z=0;for(let j=0;j<=i;j++){let s=0;for(let c=0;c<D;c++)s+=q[i*D+c]*k[j*D+c];at[i*T+j]=s/=sD;if(s>mx)mx=s}
+   for(let j=0;j<=i;j++)z+=at[i*T+j]=Math.exp(at[i*T+j]-mx);for(let c=0;c<D;c++)y[i*D+c]=0;
+   for(let j=0;j<=i;j++){const a=at[i*T+j]/=z;for(let c=0;c<D;c++)y[i*D+c]+=a*v[j*D+c]}
+   for(let c=0;c<D;c++)x1[i*D+c]=x0[i*D+c]+y[i*D+c];
+   mul(x1,i*D,o.W1,D,H,h,i*H);for(let c=0;c<H;c++){const s=h[i*H+c]+w[o.b1+c];h[i*H+c]=s>0?s:0}
+   mul(h,i*H,o.W2,H,D,x2,i*D);for(let c=0;c<D;c++)x2[i*D+c]+=x1[i*D+c];
+   mul(x2,i*D,o.U,D,V,p,i*V);mx=-1e9;z=0;for(let c=0;c<V;c++){const s=p[i*V+c]+=w[o.b2+c];if(s>mx)mx=s}for(let c=0;c<V;c++)z+=p[i*V+c]=Math.exp(p[i*V+c]-mx);for(let c=0;c<V;c++)p[i*V+c]/=z}
+ }
+ function backward(t,L,from=0){let loss=0;d0.fill(0);dq.fill(0);dk.fill(0);dv.fill(0);
+  for(let i=from;i<L;i++){const Y=t[i+1];loss-=Math.log(p[i*V+Y]+1e-9);dx.fill(0);
+   const e=p.subarray(i*V,i*V+V);e[Y]-=1;for(let c=0;c<V;c++)g[o.b2+c]+=e[c];for(let j=0;j<D;j++){const r=o.U+j*V,a=x2[i*D+j];let s=0;for(let c=0;c<V;c++){g[r+c]+=a*e[c];s+=w[r+c]*e[c]}dx[j]=s}
+   for(let c=0;c<H;c++){const s=h[i*H+c];dh[c]=0;if(s>0)for(let j=0;j<D;j++){g[o.W2+c*D+j]+=s*dx[j];dh[c]+=w[o.W2+c*D+j]*dx[j]}}
+   for(let c=0;c<H;c++)if(h[i*H+c]>0)g[o.b1+c]+=dh[c];
+   for(let j=0;j<D;j++){let s=dx[j];for(let c=0;c<H;c++)if(dh[c]){g[o.W1+j*H+c]+=x1[i*D+j]*dh[c];s+=w[o.W1+j*H+c]*dh[c]}d1[i*D+j]=s;d0[i*D+j]+=s}
+   let av=0;for(let j=0;j<=i;j++){let s=0;for(let c=0;c<D;c++){s+=d1[i*D+c]*v[j*D+c];dv[j*D+c]+=at[i*T+j]*d1[i*D+c]}da[j]=s;av+=s*at[i*T+j]}
+   for(let j=0;j<=i;j++){const s=at[i*T+j]*(da[j]-av)/sD;for(let c=0;c<D;c++){dq[i*D+c]+=s*k[j*D+c];dk[j*D+c]+=s*q[i*D+c]}}}
+  for(let i=0;i<L;i++){for(const[W,d]of[[o.Q,dq],[o.K,dk],[o.A,dv]])for(let a=0;a<D;a++){let s=0;for(let b=0;b<D;b++){g[W+a*D+b]+=x0[i*D+a]*d[i*D+b];s+=w[W+a*D+b]*d[i*D+b]}d0[i*D+a]+=s}
+   for(let j=0;j<D;j++){g[o.E+t[i]*D+j]+=d0[i*D+j];g[o.P+i*D+j]+=d0[i*D+j]}}
+  return loss}
+ function train(B=8,lr=.006){g.fill(0);let l=0,c=0;for(let b=0;b<B;b++){const{t,s}=pick(),L=t.length-1;forward(t,L);l+=backward(t,L,s);c+=L-s}
+  step++;const a=1-Math.pow(.9,step),e=1-Math.pow(.99,step);for(let i=0;i<n;i++){const d=g[i]/c;m1[i]=.9*m1[i]+.1*d;m2[i]=.99*m2[i]+.01*d*d;w[i]-=lr*(m1[i]/a)/(Math.sqrt(m2[i]/e)+1e-8)}return l/c}
+ let fw=forward;
+ function accuracy(set=data,stride=1){let ok=0,c=0;for(let n=0;n<set.length;n+=stride){const t=set[n],L=t.length-1;fw(t,L);for(let i=1;i<L;i++){let b=0;for(let j=1;j<V;j++)if(p[i*V+j]>p[i*V+b])b=j;ok+=b===t[i+1];c++}}return ok/c}
+ /* most likely answer, word by word */
+ function answer(u){const t=[...u,1];while(t.length<T){const L=t.length;fw(t,L,L-1);const q=(L-1)*V;let b=0;for(let j=1;j<V;j++)if(p[q+j]>p[q+b])b=j;if(!b)break;t.push(b)}return t.slice(u.length+1)}
+ /* share of a random handful of its own questions that it answers right: the percentage people see */
+ const byQ=new Map();for(const c of [...CHAT,...XC]){const k=c.u.split(' ').map(put).join();byQ.set(k,(byQ.get(k)||new Set()));c.r.forEach(x=>byQ.get(k).add(cut(x).map(put).join()))}
+ const keys=[...byQ.keys()],mine=XC.map(c=>c.u.split(' ').map(put).join()),knows=n=>{let ok=0;for(let i=0;i<n;i++){const L=mine.length&&i%2?mine:keys,k=L[Math.random()*L.length|0];ok+=byQ.get(k).has(answer(k.split(',').map(Number)).join())}return ok/n};
+ const replies=()=>chatHeld.reduce((n,c)=>n+c.r.includes(answer(c.u).join()),0)/chatHeld.length;
+ const shapes={E:[V,D],P:[T,D],Q:[D,D],K:[D,D],A:[D,D],W1:[D,H],b1:[H],W2:[H,D],U:[D,V],b2:[V]};
+ /* copy a smaller network into this one: same words, same neurons, and the new ones start almost silent */
+ function grow(a){reset();const v0=a.V,h0=a.H,t0=a.T;let p0=0;const cp=(k,r0,c0,c1)=>{for(let i=0;i<r0;i++)for(let j=0;j<c0;j++)w[o[k]+i*c1+j]=a.w[p0+i*c0+j];p0+=r0*c0};
+  for(let i=0;i<w.length;i++)w[i]*=.5;for(let c=h0;c<H;c++)for(let j=0;j<D;j++)w[o.W2+c*D+j]*=.1;for(let c=v0;c<V;c++)w[o.b2+c]=-2;
+  cp('E',v0,D,D);cp('P',t0,D,D);for(const k of'QKA')cp(k,D,D,D);cp('W1',D,h0,H);cp('b1',1,h0,H);cp('W2',h0,D,D);cp('U',D,v0,V);cp('b2',1,v0,V);step=0}
+ function save(){const pesos={};for(const k in sh)pesos[k]=Array.from(w.subarray(o[k],o[k]+sh[k]),x=>+x.toFixed(4));return{formato:'learning-ia-1',palabras:words,mayus:CASE,config:{D,H,T},pasos:step,formas:shapes,extra:self.EXTRA||null,pesos}}
+ /* a saved copy, whatever its size: returns what is needed to rebuild it */
+ function open(m){if(!/^(sinapsis|learning-ia)-/.test(String(m?.formato)))throw Error('otro');if(m.formato!=='learning-ia-1'||m.config?.D!==D||m.config.T!==T||!Number.isInteger(m.config.H)||m.config.H<1536||m.config.H>8192||!Array.isArray(m.palabras))throw Error('version');const parts=[];for(const k in sh){const a=m.pesos?.[k],n=(m.formas?.[k]||[]).reduce((x,y)=>x*y,1);if(!Array.isArray(a)||a.length!==n||!a.every(Number.isFinite))throw Error('otro');parts.push(a)}
+  const e=m.extra||{},w=new Float32Array(parts.reduce((s,a)=>s+a.length,0));let q=0;for(const a of parts){w.set(a,q);q+=a.length}return{w,words:m.palabras,extra:{txt:(e.txt||[]).filter(x=>typeof x==='string'),chat:(e.chat||[]).filter(c=>typeof c?.u==='string'&&Array.isArray(c.r)&&c.r.every(x=>typeof x==='string')),H:m.config.H}}}
+ reset();return{grow,open,more,knows,CASE,set look(f){fw=f},nHeld:chatHeld.length,save,gauss,held,pick,answer,replies,put,words,chat,id,data,V,D,H,T,o,n,w,g,at,y,x0,x1,h,x2,p,reset,forward,backward,train,accuracy,get step(){return step},set step(v){step=v}}}
+const MOTOR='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';
+/* The same training step in WebAssembly, several times faster; null where the device cannot run it. */
+function fastNet(net){try{const b=atob(MOTOR),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const x=new WebAssembly.Instance(new WebAssembly.Module(u)).exports,P=x.init(net.V,net.D,net.H,net.T),w=new Float32Array(x.memory.buffer,P,net.n),t=new Int32Array(x.memory.buffer,x.tokens(),net.T+1);
+ net.look=(d,L,from=0)=>{t.set(d);const o=x.look(L,from);net.p.set(new Float32Array(x.memory.buffer,o+from*net.V*4,(L-from)*net.V),from*net.V)};
+ return{x,w,reset(){w.set(net.w);x.zero(1)},train(B,lr){x.zero(0);let l=0,c=0;for(let b=0;b<B;b++){const d=net.pick(),n=d.t.length-1;t.set(d.t);l+=x.seq(n,d.s);c+=n-d.s}const s=++net.step;x.adam(lr,c,1-Math.pow(.9,s),1-Math.pow(.99,s));return l/c}}}catch{return null}}
+/* Runs in a worker so the drawing stays smooth; falls back to the page itself where workers are blocked. */
+function trainer(net,post,S){let id=0,top=.003,fast=false,pause=false,timer=0,sent=0,lastK=0,know=0,L=0,C=0;const now=()=>performance.now(),F=fastNet(net),E=F||net,rate=u=>top*(u<.02?u/.02+.01:.5*(1+Math.cos(Math.PI*u))+.004);
+ function tick(){const me=id;if(pause){timer=setTimeout(tick,120);return}const t0=now();do{L+=E.train(16,rate(net.step/S));C++}while(now()-t0<(fast?60:5)&&net.step<S);
+  const end=net.step>=S,took=now()-t0;if(end||now()-sent>200){sent=now();if(F)net.w.set(F.w);const w=net.w.slice(),m={id:me,step:net.step,loss:L/C,w};L=C=0;if(end){m.done=true;m.acc=net.accuracy();m.held=net.accuracy(net.held);m.talk=net.replies()}else if(now()-lastK>1800){lastK=now();const k=net.knows(40);know=know?know*.7+k*.3:k;m.know=know}post(m,[w.buffer])}
+  if(!end)timer=setTimeout(tick,fast?0:Math.max(12,Math.min(60,took)))}
+ return m=>{if('fast'in m)fast=m.fast;if('pause'in m)pause=m.pause;if('stop'in m)clearTimeout(timer);if(m.start){clearTimeout(timer);id=m.start;L=C=0;know=m.know||0;top=m.top||.003;S=m.S||S;net.reset();if(m.w){net.w.set(m.w);net.step=m.step}if(F)F.reset();tick()}}}
+</script>
+<script id="vs" type="x-shader/x-vertex">#version 300 es
+precision highp float;in vec4 s;uniform float t,A,M,W,D,B,V,F,n,L;uniform vec2 P;uniform float a,b;uniform highp sampler2D X;out vec4 c;out float sq;
+#define T 6.28318
+const int S[5]=int[5](8,12,1536,12,8);const int O[5]=int[5](0,8,20,1556,1568);const float RR[5]=float[5](.40,.56,.70,.56,.40);
+float h(float q){return fract(sin(q*127.1)*43758.545);}
+float X0(int i){return texelFetch(X,ivec2(i,0),0).r;}
+vec3 nd(int l,int i){float o=T*(float(i)+.5)/float(S[l])+t*.05*(l==1||l==3?-1.:1.),r=RR[l]*min(1.,A);if(l==2){o=float(i)*2.39996+t*.05;r=.80*min(1.,A)*sqrt((float(i)+.5)/1536.);}return vec3((float(l)*.5-1.)*min(A,1.75)*.74+r*sin(o)*.20,r*cos(o)*.88+r*sin(o)*.16+.02,sin(o));}
+float hh(vec2 q){return .62*dot(q-vec2(.12,.08),q-vec2(.12,.08))-.30+.075*sin(q.x*6.+.5)*cos(q.y*7.)+.05*sin(q.x*13.+q.y*4.);}
+vec3 pj(vec3 v){float e=.62;v.y-=.02;v=vec3(v.x,v.y*cos(e)-v.z*sin(e),v.y*sin(e)+v.z*cos(e));float d=1./(1.+v.z*.28);return vec3(v.x*d*min(A,1.7)*.82,v.y*d*.86*min(1.,A*1.05)-.12,d);}
+void sc(float k,out vec2 p,out vec4 q,out float z){float m=min(1.,A);
+ if(k<.5){
+  int i=int(s.x*V);vec4 w=texelFetch(X,ivec2(i,1),0);float r=pow(s.y,1.6)*(s.w>.72?.34:.032),o=T*s.z,f=acos(2.*h(s.w*91.+s.x)-1.);
+  vec3 v=w.xyz+r*vec3(sin(f)*cos(o),cos(f),sin(f)*sin(o));if(w.w>.5&&s.w<.72)v=w.xyz+(v-w.xyz)*(1.6+.3*sin(t*5.));
+  float g=t*.16;v.xz=mat2(cos(g),sin(g),-sin(g),cos(g))*v.xz;float d=1./(1.+v.z*.35);
+  p=v.xy*d*vec2(min(A,1.5),m)*vec2(.80,.70)+vec2(0.,-.02);
+  vec3 col=mix(vec3(.10,.85,.55),vec3(.45,1.,.22),h(float(i)*3.));q=vec4(mix(col,vec3(1.,1.,.8),step(.5,w.w)*.85),(s.w>.72?.10:.50)*d*(1.+w.w*.8));z=(1.3+.8*d)*(1.+.35*w.w);
+ }else if(k<1.5){
+  float Y=-.20,sp=min(.42*m,1.72*min(A,1.5)/max(n,1.)),x0=-(n-1.)*.5*sp;
+  if(s.w<.55){float j=s.w<.32?n-1.:floor(s.x*n),i=floor(s.y*(j+1.)),u=h(s.z*17.+s.x*3.);float w=texelFetch(X,ivec2(int(j*8.+i),2),0).r;
+   float x1=x0+j*sp,x2=x0+i*sp,R=(x1-x2)*.5,l=(h(s.z*71.+s.y)-.5);float o=3.1416*u;
+   float H=i==j?.16*m:min(.16*m+R*.95,.86);p=i==j?vec2(x1+sin(T*u)*.07*m,Y+(.5-.5*cos(T*u))*H):vec2(mix(x1,x2,.5-.5*cos(o)),Y+sin(o)*H);
+   p+=l*(.008+.075*w)*vec2(cos(o),1.)*sin(o*(i==j?1.:1.))*m;float pu=smoothstep(.10,.0,abs(fract(u-t*.45)-.5));
+   q=vec4(mix(vec3(1.,.36,.12),vec3(1.,.90,.55),max(pu,w*w*.5)),(.03+.62*w)*(j==n-1.?1.:.45));z=1.4+w*.9;
+  }else{float j=floor(s.x*n),f=floor(s.y*34.),u=fract(s.z+t*.10),w=texelFetch(X,ivec2(int((n-1.)*8.+j),2),0).r;vec2 e=vec2(x0+j*sp+(h(f+j*7.)*2.-1.)*.45*m,Y-.13-.42*h(f*3.1+j));vec2 st=vec2(x0+j*sp,Y);
+   if(s.w<.76){p=mix(st,e,vec2(u,pow(u,1.25)));q=vec4(1.,.55,.2,(.08+.45*w)*(1.-u*.6));z=1.3;}
+   else if(s.w<.95){float o=T*h(s.z*33.),r=.015*sqrt(h(s.z*57.));p=e+r*vec2(cos(o),sin(o))*m;q=vec4(h(f+j)>.5?vec3(1.,.87,.32):vec3(.85,.16,.18),.30+.6*w);z=1.6;}
+   else{float o=T*s.z,r=.032*sqrt(h(s.z*57.));p=st+r*vec2(cos(o),sin(o))*m*(1.+w);q=vec4(1.,.95,.8,.8);z=1.8;}}
+ }else if(k<2.5){
+  if(s.w<.40){int l=s.x<.62?2:s.x<.70?0:s.x<.81?1:s.x<.92?3:4,i=int(h(s.y*77.)*float(S[l]));vec3 g=nd(l,i);float v=X0(O[l]+i),o=T*s.z,f=acos(2.*h(s.y*31.)-1.),r=(l==2?.003+.010*v:.020+.030*v)*m*(s.y>.8?2.2:1.);
+   p=g.xy+r*vec2(sin(f)*cos(o),cos(f));float fr=exp(-pow(float(l)-F,2.)*4.);vec3 col=mix(vec3(.45,.22,1.),vec3(1.,.18,.60),float(l)*.25);q=vec4(mix(col,vec3(1.,.85,.97),min(1.,v*.8+fr*.3)),(.10+.75*v+fr*.2)*(s.y>.8?.25:1.)*(.75-.25*g.z));z=1.5+v*.7;
+  }else{int l=s.x<.14?0:s.x<.5?1:s.x<.86?2:3,i=int(h(s.y*77.)*float(S[l])),j=int(h(s.y*131.+3.)*float(S[l+1]));if(l==1)j=int(h(s.y*131.+3.)*512.)*3;if(l==2)i=int(h(s.y*77.)*512.)*3;if(l==1)i=int(12.*h(float(j)*1.7+floor(h(s.y*19.)*3.)));if(l==2)j=int(12.*h(float(i)*2.3+floor(h(s.y*19.)*3.)));vec3 g=nd(l,i),e=nd(l+1,j);float u=s.z,v=X0(O[l]+i)*X0(O[l+1]+j);p=mix(g.xy,e.xy,u);p.y+=(e.y-g.y)*(u*u*(3.-2.*u)-u)*.8;
+   float fr=exp(-pow((float(l)+u-F)*2.6,2.)),pu=smoothstep(.93,1.,sin(T*(u-t*.7+h(s.y*77.)))) ;vec3 col=mix(vec3(.45,.22,1.),vec3(1.,.18,.60),(float(l)+u)*.25);
+   q=vec4(mix(col,vec3(1.,.75,.95),min(1.,fr*.6+v*.4)),.045+.34*v+fr*(.05+.40*v)+pu*v*.4);z=1.2+fr*.6;}
+ }else{
+  if(s.w<.955){vec2 g=vec2(s.x*2.-1.,s.y*2.-1.)*vec2(1.25,1.);if(s.z<.62)g.y=floor((g.y*.5+.5)*62.)/31.-1.;float y=hh(g);vec3 v=pj(vec3(g.x,y,g.y));p=v.xy;float l=h(s.z*77.+s.x);
+   float slope=clamp(.5+(hh(g+vec2(.03,.0))-y)*9.,0.,1.);q=vec4(vec3((.12+.88*slope)*(.35+.75*l)),s.z<.62?.80:.5);z=(1.4+1.8*l*l)*v.z;
+  }else{float u=L,an=mix(-2.3,2.6,u),r=mix(1.12,0.,pow(u,.7));vec2 g=vec2(.12,.08)+r*vec2(cos(an),sin(an))*vec2(.95,.8);if(s.w<.966){float k2=u*s.x;an=mix(-2.3,2.6,k2);r=mix(1.12,0.,pow(k2,.7));g=vec2(.12,.08)+r*vec2(cos(an),sin(an))*vec2(.95,.8);vec3 v=pj(vec3(g.x,hh(g)+.03,g.y));p=v.xy+(vec2(s.y,s.z)-.5)*.010;q=vec4(1.,1.,1.,.9);z=2.;}
+   else{vec3 v=pj(vec3(g.x,hh(g)+.075,g.y));float o=T*s.z,f=acos(2.*s.y-1.);vec2 e=vec2(sin(f)*cos(o),cos(f));p=v.xy+e*.052*m;q=vec4(vec3(.55+.45*clamp(e.y-e.x*.6+.6,0.,1.)),1.);z=2.4;}}
+ }}
+void main(){vec2 p,p2;vec4 q,q2;float z,z2;sc(a,p,q,z);float m=0.;
+ if(M<1.){sc(b,p2,q2,z2);m=smoothstep(0.,1.,clamp(M*1.6-s.w*.6,0.,1.));float k=sin(3.1416*m);p=mix(p,p2,m)+k*.30*vec2(sin(s.x*40.+t+p.y*4.),cos(s.y*40.+t+p.x*4.))*(.3+s.z*.7);q=mix(q,q2,m);z=mix(z,z2,m);}
+ float w=0.;if(W<3.){vec2 d=p-P;float l=length(d)+.001,f=W*1.7;w=exp(-pow((l-f)/.13,2.))*exp(-W*1.1);p+=d/l*w*.24*B;
+  float o=T*s.x+t*2.5,ph=acos(2.*s.y-1.);vec2 g=P+vec2(sin(ph)*cos(o),cos(ph))*(.16+.07*sin(o*3.+W*9.))*B*min(1.,A);
+  float k=step(s.z,.26)*smoothstep(0.,.3,W-s.x*.12)*(1.-smoothstep(.55,1.2,W+s.y*.2));p=mix(p,g,k);w=max(w,k*.6);q.a=mix(q.a,.35,k);}
+ q.rgb=mix(q.rgb,vec3(1.),min(1.,w));q.a=min(1.,q.a+w*.2);
+ c=q;sq=step(2.5,mix(a,b,m));gl_Position=vec4(p.x/A,p.y,0.,1.);gl_PointSize=z*D*(1.+w*.5);}
+</script>
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision mediump float;in vec4 c;in float sq;uniform float G;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;if(sq<.5&&dot(d,d)>.25)discard;o=vec4(c.rgb*c.a,c.a*G);}</script>
+<script>(async()=>{
+/* storage big enough for large networks; if the browser blocks it, everything still works until the page is closed */
+const DB=await new Promise(ok=>{try{const q=indexedDB.open('learning-ia',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=q.onblocked=()=>ok(null);setTimeout(()=>ok(null),4000)}catch{ok(null)}});
+const dbDo=(mode,f)=>new Promise((ok,no)=>{if(!DB)return no(Error('sin memoria'));const t=DB.transaction('s',mode),q=f(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)}),get=k=>dbDo('readonly',s=>s.get(k)).catch(()=>null),put=(k,v)=>dbDo('readwrite',s=>v===null?s.delete(k):s.put(v,k));
+self.EXTRA=await get('extra')||null;const GROW=await get('grow'),SAVED=await get('modelo');
+const $=i=>document.getElementById(i),R=Math.random,TAU=Math.PI*2,rnd=(a,b)=>a+R()*(b-a),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,es=(v,d=0)=>v.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d}),pc=v=>(v>0&&v<.01?'<1':es(v*100))+' %';
+const SC=[['Palabras','#4dff3a'],['Atención','#ffa93d'],['Red','#f72d9c'],['Aprender','#ffffff']],SOL=[0,.15,.05,1];
+const N=makeNet(),{V,D,H,T,words,id}=N,VH=1536,VV=Math.min(V,4096),FULL=Math.round(5000*Math.max(1,Math.sqrt((TXT.length+N.chat.length)/8200)));let STEPS=FULL,TOP=.003;known=new Set(TXT);
+$('np').textContent=es(N.n);$('nh').textContent=es(H);$('nf').textContent=es(TXT.length+N.chat.length);
+
+/* ---------- state ---------- */
+let scene=3,from=3,morph=1,auto=true,paused=false,sound=false,ac,T0=0,win=9,wamp=1,wp=[0,0];
+let rest=0,training=true,loss=4.44,acc=0,know=0,shownK=0,saved=0,held=0,talkOK=0,talk=null,spoke=false,W0=0,fastOn=false,hist=[],sent=[id.la,id.luna],phase=0,pt=0,temp=.9,start=null,choice=1,probs=new Float32Array(V),att=new Float32Array(64),hid=new Float32Array(H),lay=[0,0,0,0,0],top=[],logs=[],total=0,ends=false,front=-1,sampleT=0;
+const NN=1576,net=new Float32Array(NN),netT=new Float32Array(NN),attS=new Float32Array(64),pos=new Float32Array(V*3);
+const LEN=()=>talk?(talk.n?[0,0,.22,.1,.14]:[.9,1,.9,.2,.2])[phase]:(auto?[1.9,2.3,2.4,1.5,1.5]:[1.1,1.4,1.7,1.1,1.4])[phase];
+
+/* ---------- reading the network ---------- */
+function run(){const L=sent.length;N.forward(sent,L);const i=L-1;W0=Math.max(0,L-8);
+ probs=N.p.slice(i*V,i*V+V);hid=N.h.slice(i*H,i*H+H);att.fill(0);for(let j=W0;j<L;j++)for(let k=W0;k<=j;k++)att[(j-W0)*8+k-W0]=N.at[j*T+k];
+ const pw=Array.from(probs,x=>Math.pow(x,1/(talk?temp*.4:temp))),z=pw.reduce((a,b)=>a+b);let r=R()*z;choice=V-1;for(let k=0;k<V;k++)if((r-=pw[k])<=0){choice=k;break}
+ top=[...probs.keys()].sort((a,b)=>probs[b]-probs[a]).slice(0,8);if(!top.includes(choice))top[7]=choice;
+ const mean=(a,o,n)=>{let s=0;for(let k=0;k<n;k++)s+=Math.abs(a[o+k]);return s/n};lay=[mean(N.x0,i*D,D),mean(N.y,i*D,D),mean(N.h,i*H,H),mean(N.x2,i*D,D),probs[top[0]]];
+ const nm=(a,o,n,to)=>{let m=1e-6;for(let k=0;k<n;k++)m=Math.max(m,Math.abs(a[o+k]));for(let k=0;k<n;k++)netT[to+k]=Math.abs(a[o+k])/m};
+ for(let k=0;k<8;k++)netT[k]=k<L-W0?.25+.75*att[(i-W0)*8+k]:0;nm(N.x1,i*D,12,8);nm(N.h,i*H,VH,20);nm(N.x2,i*D,12,1556);for(let k=0;k<8;k++)netT[1568+k]=Math.sqrt(probs[top[k]])}
+/* 3D map of the word vectors: principal components by power iteration, warm-started */
+const pcs=[0,1,2].map(()=>Float32Array.from({length:D},()=>R()-.5));
+function pca(it=2){const m=new Float32Array(D),E=N.w;for(let i=0;i<V;i++)for(let j=0;j<D;j++)m[j]+=E[i*D+j]/V;const pr=[];
+ pcs.forEach((c,q)=>{for(let r=0;r<it;r++){const nx=new Float32Array(D);for(let i=0;i<V;i++){let s=0;for(let j=0;j<D;j++)s+=(E[i*D+j]-m[j])*c[j];for(let j=0;j<D;j++)nx[j]+=s*(E[i*D+j]-m[j])}
+  for(let k=0;k<q;k++){let s=0;for(let j=0;j<D;j++)s+=nx[j]*pcs[k][j];for(let j=0;j<D;j++)nx[j]-=s*pcs[k][j]}const l=Math.hypot(...nx)||1;for(let j=0;j<D;j++)c[j]=nx[j]/l}pr.push(c)});
+ const o=new Float32Array(V*3);let sd=[0,0,0];for(let i=0;i<V;i++)for(let q=0;q<3;q++){let s=0;for(let j=0;j<D;j++)s+=(E[i*D+j]-m[j])*pr[q][j];o[i*3+q]=s;sd[q]+=s*s/V}
+ for(let i=0;i<V*3;i++){const v=o[i]/(Math.sqrt(sd[i%3])||1)*.52;pos[i]+=((Math.abs(v)>1.05?Math.sign(v)*1.05:v)-pos[i])*.35}}
+function pickStart(){let s=start;if(!s){const t=TXT[R()*TXT.length|0].split(' ');s=t.slice(0,Math.max(2,t.length/2|0)).join(' ')};sent=s.split(' ').map(w=>id[w])}
+const PROPER=new Set('learning william claude quijote don francia españa italia portugal alemania grecia japón perú cuba rusia china egipto argentina colombia noruega suecia austria polonia irlanda chile parís madrid roma lisboa berlín atenas tokio lima moscú pekín bogotá oslo estocolmo viena varsovia dublín santiago cervantes homero shakespeare lorca picasso velázquez goya leonardo romeo julieta'.split(' '));
+/* words back into a written sentence */
+function pretty(a){let s=a.map(i=>i===2?'¿?':words[i]).map(w=>N.CASE[w]||(PROPER.has(w)?w[0].toUpperCase()+w.slice(1):w)).join(' ').replace(/ ;/g,'.').replace(/ ([,:?!])/g,'$1').replace(/ es ([a-z])$/,(m,c)=>' es '+c.toUpperCase()).replace(/(\d), (\d)/g,'$1,$2').replace(/([¿¡]) /g,'$1').replace(/\bia\b/g,'IA').replace(/la habana/,'La Habana').replace(/el cairo/,'El Cairo').replace(/buenos aires/,'Buenos Aires');s=s.replace(/(^|[.?!] )([¿¡]?)([a-zñáéíóú])/g,(m,p,q,c)=>p+q+c.toUpperCase());return s}
+const text=()=>{const k=sent.indexOf(1);return k<0?(sent.some(i=>i===3||words[i]===',')?pretty(sent):sent.map(i=>words[i]).join(' ')):pretty(sent.slice(k+1))};
+const view=()=>sent.slice(W0);
+
+/* ---------- WebGL ---------- */
+const cv=$('gl');let gl,U={},NP=0,GW=1,GH=1,dpr=1;const tex=new Float32Array(4096*3*4);
+function initGL(){gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!gl)return;
+ const sh=(ty,i)=>{const s=gl.createShader(ty);gl.shaderSource(s,$(i).textContent.trim());gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
+ const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'vs'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'fs'));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(p));gl=null;return}gl.useProgram(p);
+ for(const k of'tAMWGDBPabVFnLX')U[k]=gl.getUniformLocation(p,k);
+ NP=innerWidth<700?80000:130000;const d=new Float32Array(NP*4);for(let i=0;i<d.length;i++)d[i]=R();gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);const l=gl.getAttribLocation(p,'s');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,4096,3,0,gl.RGBA,gl.FLOAT,null);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(.02,.02,.027,1)}
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null});cv.addEventListener('webglcontextrestored',initGL);
+const prog=()=>clamp(N.step/STEPS);
+function drawGL(){if(!gl)return;for(let i=0;i<NN;i++)tex[i*4]=net[i];for(let i=0;i<VV;i++){const o=16384+i*4;tex[o]=pos[i*3];tex[o+1]=pos[i*3+1];tex[o+2]=pos[i*3+2];tex[o+3]=!training&&sent.includes(i)?1:0}for(let i=0;i<64;i++)tex[32768+i*4]=attS[i];
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,4096,3,gl.RGBA,gl.FLOAT,tex);gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.COLOR_BUFFER_BIT);const f=(k,v)=>gl.uniform1f(U[k],v);
+ f('t',T0);f('A',GW/GH);f('M',morph);f('W',9);f('D',dpr*clamp(GH/520,.85,1.35));f('B',wamp);f('a',morph<1?from:scene);f('b',scene);f('V',VV);f('F',front);f('n',Math.min(8,sent.length));f('L',prog());f('G',mix(SOL[from],SOL[scene],morph<1?morph:1));gl.uniform1i(U.X,0);gl.uniform2f(U.P,wp[0],wp[1]);gl.drawArrays(gl.POINTS,0,NP)}
+
+/* ---------- overlay: same projections as the shader ---------- */
+const fx=$('fx'),g=fx.getContext('2d');let FW=1,FH=1,oy=0,LC={},CC={};
+function size(){dpr=Math.min(2,devicePixelRatio||1);GW=cv.clientWidth;GH=cv.clientHeight;cv.width=GW*dpr;cv.height=GH*dpr;FW=fx.clientWidth;FH=fx.clientHeight;fx.width=FW*dpr;fx.height=FH*dpr;g.setTransform(dpr,0,0,dpr,0,0);oy=$('stage').offsetTop;
+ const c=$('los');c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;LC={x:c.getContext('2d'),w:c.clientWidth,h:c.clientHeight};LC.x.setTransform(dpr,0,0,dpr,0,0);const e=$('cells');e.width=e.clientWidth*dpr;e.height=e.clientHeight*dpr;CC={x:e.getContext('2d'),w:e.clientWidth,h:e.clientHeight};CC.x.setTransform(dpr,0,0,dpr,0,0);drawLoss()}
+const px=p=>[(p[0]/(GW/GH)*.5+.5)*GW,(.5-p[1]*.5)*GH];
+function wpos(i){const A=GW/GH,a=T0*.16,x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],X=Math.cos(a)*x-Math.sin(a)*z,Z=Math.sin(a)*x+Math.cos(a)*z,d=1/(1+Z*.35);return[X*d*Math.min(A,1.5)*.8,y*d*Math.min(1,A)*.7-.02,d]}
+function tok(i){const A=GW/GH,m=Math.min(1,A),n=Math.min(8,sent.length),sp=Math.min(.42*m,1.72*Math.min(A,1.5)/n);return[(i-(n-1)/2)*sp,-.20]}
+function ball(){const u=prog(),A=GW/GH,a=mix(-2.3,2.6,u),r=mix(1.12,0,Math.pow(u,.7)),x=.12+r*Math.cos(a)*.95,z=.08+r*Math.sin(a)*.8,dx=x-.12,dz=z-.08,y=.62*(dx*dx+dz*dz)-.30+.075*Math.sin(x*6+.5)*Math.cos(z*7)+.05*Math.sin(x*13+z*4)+.055,c=Math.cos(.62),s=Math.sin(.62),Y=y*c-z*s,Z=y*s+z*c,d=1/(1+Z*.28);return[x*d*Math.min(A,1.7)*.82,Y*d*.86*Math.min(1,A*1.05)-.12]}
+function anchor(){const A=GW/GH,m=Math.min(1,A);if(scene===0)return wpos(sent[sent.length-1]);if(scene===1)return tok(Math.min(8,sent.length)-1);if(scene===3)return ball();const f=clamp(front,0,4),l=Math.round(f),r=[.4,.56,.8,.56,.4][l]*m;return[(f*.5-1)*Math.min(A,1.75)*.74,r*.88+.02]}
+let an=[0,0],cb=[0,0];
+function label(s,x,y,hot,box){g.font=(hot?'700 14px':'500 13px')+' "JetBrains Mono",monospace';const w=g.measureText(s).width;x=clamp(x,w/2+4,GW-w/2-4);if(hot||box){g.fillStyle='#050507';g.globalAlpha*=.75;g.fillRect(x-w/2-4,y-14,w+8,20);g.globalAlpha=1}g.fillStyle=hot?'#fff':SC[scene][1];g.textAlign='center';g.fillText(s,x,y)}
+function overlay(dt){g.clearRect(0,0,FW,FH);const col=SC[scene][1],tg=px(anchor()),e=1-Math.pow(.003,dt),busy=win<1.5;g.save();g.translate(0,oy);
+ if(morph>.75&&scene===0){const all=[...Array(V).keys()].slice(1).map(i=>({i,p:wpos(i)})).sort((a,b)=>b.p[2]-a.p[2]);const used=[];const cur=training?[]:sent,put=(o,h)=>{const q=px(o.p);q[1]-=12;if(q[1]<74||q[1]>GH-74)return;if(!h&&used.some(u=>Math.abs(u[0]-q[0])<66&&Math.abs(u[1]-q[1])<20))return;used.push(q);g.globalAlpha=h?1:.85;label(nm(o.i),q[0],q[1],h)};all.filter(o=>cur.includes(o.i)).forEach(o=>put(o,1));all.slice(0,26).filter(o=>!cur.includes(o.i)).forEach(o=>put(o,0));g.globalAlpha=1}
+ if(morph>.75&&scene===1)view().forEach((w,i)=>{const q=px(tok(i));label(nm(w),q[0],q[1]+26+(sent.length>4?i%3*19:0),1)});
+ if(morph>.75&&scene===2&&!training){g.globalAlpha=1;const q=px([Math.min(GW/GH,1.75)*.74,0]);if(phase>=2){const tp=top.slice(0,3);tp.forEach((k,i)=>label(nm(k),GW-46,GH*.5-22+i*24,phase>2?k===choice:!i,1))}}
+ an=an.map((v,i)=>mix(v,tg[i],e));const w=$('call').offsetWidth,right=an[0]+52+w<GW-10,bx=clamp(right?an[0]+50:an[0]-50-w,10,GW-w-10),hit=bx<an[0]+14&&bx+w>an[0]-14,by=clamp(hit?an[1]+30:an[1]-70,66,GH-120);cb=[mix(cb[0],bx,e),mix(cb[1],by,e)];
+ $('call').style.transform=`translate(${cb[0]}px,${cb[1]}px)`;$('call').style.opacity=busy?0:1;g.globalAlpha=busy?0:1;g.strokeStyle='#d5d1db';g.lineWidth=1;g.strokeRect(an[0]-7,an[1]-7,14,14);const ex=cb[0]+w/2>an[0]?cb[0]:cb[0]+w;g.beginPath();g.moveTo(an[0]+(ex>an[0]?7:-7),an[1]);g.lineTo(ex,cb[1]+(cb[1]>an[1]?8:36));g.stroke();
+ g.restore();
+ g.globalAlpha=1}
+
+/* ---------- sound ---------- */
+function tone(f,t,d,v=.05,ty='square'){if(!sound||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime+t;o.type=ty;o.frequency.value=f;a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(a).connect(ac.destination);o.start(n);o.stop(n+d)}
+
+/* ---------- moments ---------- */
+let bt1,bt2;
+function flash(word,note,big){$('boom').className='big';const d=document.createElement('div'),p=document.createElement('p');d.textContent=word;p.textContent=note;$('boom').replaceChildren(d,p);clearTimeout(bt1);clearTimeout(bt2);const L=big?2100:1150;bt1=setTimeout(()=>$('boom').classList.add('out'),L);bt2=setTimeout(()=>$('boom').replaceChildren(),L+350);
+ win=0;(big?[523,784]:[660]).forEach((f,i)=>tone(f,i*.09,.3,.03))}
+
+/* ---------- scenes ---------- */
+$('scenes').innerHTML=SC.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('')+'<button id="auto">Auto</button>';
+function marks(){document.querySelectorAll('[data-i]').forEach((b,i)=>b.setAttribute('aria-pressed',i===scene));$('auto').setAttribute('aria-pressed',auto);document.documentElement.style.setProperty('--ac',SC[scene][1])}
+function go(i){if(i===scene)return;from=scene;scene=i;morph=calm?1:0;marks();drawLoss()}
+
+/* ---------- phases ---------- */
+const WHY=[()=>`Cada palabra se convierte en ${D} números. Las que se usan de forma parecida acaban <b>cerca unas de otras</b> en este mapa.`,()=>{const v=view(),i=v.length-1,b=[...Array(i+1).keys()].sort((a,c)=>att[i*8+c]-att[i*8+a])[0];return`«${nm(v[i])}» mira las palabras anteriores para entender el contexto. Ahora se fija sobre todo en <b>«${nm(v[b])}»</b> (${pc(att[i*8+b])}).`},()=>`Los números cruzan las capas. Se encienden <b>${hid.filter(x=>x>0).length} de las ${H} neuronas</b> ocultas; las demás se quedan a cero.`,()=>`La red da una probabilidad a cada una de sus ${V-1} palabras y al punto final. La favorita es <b>«${nm(top[0])}»</b> (${pc(probs[top[0]])}).`,()=>choice===0?'Ha elegido el punto: <b>la frase ha terminado</b>.':`Sortea según esas probabilidades y escribe <b>«${words[choice]}»</b>. Luego lo repite todo con la frase un poco más larga.`];
+const nm=i=>i===0?'fin':i===2?'¿?':i===3?'punto':words[i];
+function enter(){pt=0;if(phase===0){run();if(auto)go(0)}if(phase===1&&auto)go(1);if(phase===2&&auto)go(2);if(!talk||phase<2)$('why').innerHTML=WHY[phase]();else if(!talk.n&&phase===2)$('why').innerHTML='Ahora elige <b>la respuesta palabra a palabra</b>: calcula, escribe una y vuelve a empezar con lo que lleva escrito.';tone(420+phase*110,0,.05,.025);
+ if(phase===4&&talk){const c=choice;if(c===0||sent.length>=T-1){if(c)sent.push(c);ends=true}else sent.push(c);talk.n++;const a=sent.slice(sent.indexOf(1)+1);talk.el.textContent=pretty(a)+(ends&&!/[?!]$/.test(pretty(a))?'.':'');$('talk').scrollTop=1e6}
+ else if(phase===4){const c=choice,p=probs[c];if(c===0){const s=text(),k=known.has(s);logs.unshift({s,k});logs.length=Math.min(8,logs.length);total++;ends=true;drawLog();flash('fin',k?'Frase que ya había leído':'Frase inventada por la red',true)}else{sent.push(c);ends=sent.length>=9;flash(words[c],pc(p)+' de probabilidad');if(ends){const s=text();logs.unshift({s,k:known.has(s)});logs.length=Math.min(8,logs.length);total++;drawLog()}}}
+ slowUI()}
+function next(){if(phase===4){if(ends&&talk){ends=false;talk=null;spoke=true;rest=14;lock();return}if(talk){run();phase=2}else{phase=0;if(ends){ends=false;pickStart()}}}else phase++;enter()}
+function fresh(){if(document.activeElement===$('ci')&&spoke){rest=4;return}spoke=false;ends=false;talk=null;lock();phase=0;pickStart();enter()}
+/* training lives in a worker */
+let t00=0,s00=0,send,runId=0,lastTry=0;const onTrain=m=>{if(m.id!==runId||!training)return;N.w.set(m.w);N.step=m.step;loss=hist.length?mix(loss,m.loss,.25):m.loss;hist.push([m.step,loss]);if(m.know!==undefined)know=Math.max(know,m.know);if(m.done){know=1;acc=m.acc}pct();if(!m.done&&performance.now()-saved>30000){saved=performance.now();store(true)}pca(1);{const u=m.step-s00,q=(performance.now()-t00)/1000/Math.max(1,u)*(STEPS-m.step);$('cst').textContent=u<60?'aprendiendo a hablar':q>75?`faltan unos ${Math.round(q/60)} min`:`faltan unos ${Math.max(5,Math.round(q/5)*5)} s`}
+ if(m.step-lastTry>=80&&!m.done){lastTry=m.step;const seeds=['hola »','la luna','quien eres »','la capital','cual es la capital de japon »','que es la ram »','como se dice perro en ingles »'];sent=seeds[(m.step/240|0)%7].split(' ').map(w=>id[w]);while(sent.length<15){N.forward(sent,sent.length);const o=(sent.length-1)*V;let b=0,r=R();for(let k=0;k<V;k++)if((r-=N.p[o+k])<=0){b=k;break}if(!b)break;sent.push(b)}run()}
+ if(m.done){held=m.held;talkOK=m.talk;training=false;pct();rest=2.6;for(let i=0;i<8;i++)pca();const ok=store();sizeInfo();flash('100 %','Ya no puede aprender más con sus ejemplos',true);$('why').innerHTML=`Tras ${es(STEPS)} rondas de práctica ya no mejora más: los ${es(N.n)} parámetros guardan los patrones de ${es(TXT.length+N.chat.length)} ejemplos. <b>Ya puedes hablar con ella</b>.`;mst();lock();hello();say(ok?'Guardado en este dispositivo. La próxima vez se abre ya entrenada.':'Aquí no se puede guardar solo. Usa «Descargar copia».')}};
+try{const src='self.EXTRA='+JSON.stringify(self.EXTRA)+';'+$('model').textContent+';const T=trainer(makeNet(),(m,t)=>postMessage(m,t),'+FULL+');onmessage=e=>T(e.data)',w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));w.onmessage=e=>onTrain(e.data);let bad=false;w.onerror=()=>{if(bad)return;bad=true;local();if(training)retrain()};send=m=>w.postMessage(m)}catch{local()}
+function local(){const T=trainer(makeNet(),onTrain,FULL);send=T}
+const LEARN='La red empieza con números al azar. Lee frases de ejemplo, falla, mide su error y <b>corrige cada conexión un poco</b>.';
+/* the percentage: how many of its own questions it already answers right; 100 % only when practising more no longer helps */
+function pct(){shownK=training?Math.min(.99,know):1;$('acc').textContent=es(Math.floor(shownK*100+1e-6))+' %';const tr=training?Math.min(.99,N.step/STEPS):1,p=es(Math.floor(tr*100+1e-6))+' %';$('trn').textContent=p;$('a4').textContent=training?`${es(N.step)} de ${es(STEPS)}`:p;$('a5').textContent=$('acc').textContent;$('bar').firstChild.style.width=tr*100+'%';$('bar').lastChild.style.width=shownK*100+'%';$('bar').setAttribute('aria-valuenow',Math.floor(shownK*100))}
+function resume(){training=true;auto=true;t00=performance.now();s00=N.step;lastTry=N.step;sent=[id.la,id.luna];front=-1;go(3);marks();mst();lock();pct();$('why').innerHTML=LEARN;send({start:++runId,fast:fastOn,pause:false,w:N.w.slice(),step:N.step,know,S:STEPS,top:TOP})}
+/* the version trained for longer, packed with the page */
+async function ready(){$('usa').disabled=true;$('usa').textContent='Cargando...';try{const b=unpack(await(await fetch('modelo.json')).json());runId++;send({stop:1});if(b.V===V&&b.H===H){N.w.set(b.w);N.step=STEPS;acc=b.acc;held=b.held;talkOK=b.talkOK;know=1;hist=[];training=false;pct();$('lon').textContent='ya entrenada';for(let i=0;i<20;i++)pca();store();rest=0;marks();mst();lock();hello();say('Usas la versión ya entrenada. Con «Reentrenar» la ves aprender desde cero.');play();fresh();drawLoss()}else expand(b)}catch{say('No se ha podido cargar la versión ya entrenada. Puedes esperar a que aprenda.')}$('usa').disabled=false;$('usa').textContent='Usar la ya entrenada'}
+/* carry on from a smaller network: it keeps what it knew and practises the new things */
+function expand(b){N.grow(b);STEPS=Math.round(Math.min(9000,Math.max(900,600+N.more.length*4)));TOP=.0016;know=0;hist=[];for(let i=0;i<20;i++)pca();run();resume();$('why').innerHTML=`Ha crecido sin olvidar: conserva lo que sabía y ahora practica <b>lo que le has añadido</b>.`;say('Ampliada. Está practicando lo nuevo.')}
+function retrain(){STEPS=FULL;TOP=.003;know=0;s00=0;saved=performance.now();hist=[];training=true;auto=true;loss=Math.log(V);acc=0;lastTry=0;N.step=0;sent=[id.la,id.luna];front=-1;talk=null;spoke=false;t00=performance.now();go(3);marks();mst();lock();pct();$('why').innerHTML=LEARN;send({start:++runId,fast:fastOn,pause:false,S:STEPS,top:TOP})}
+/* what it learned stays on the device */
+const raw=s=>{const t=atob(s),b=new Uint8Array(t.length);for(let i=0;i<b.length;i++)b[i]=t.charCodeAt(i);return b.buffer},signOf=w=>w.length+'|'+w.join('').split('').reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7),sign=signOf(words);
+try{for(const o of['sinapsis-2','sinapsis-3','sinapsis-4','learning-ia-1','learning-ia-2'])localStorage.removeItem(o)}catch{}
+function store(part){if(!DB)return false;put('modelo',{v:sign,H,part:!!part,know,w:N.w.slice(),step:N.step,steps:STEPS,top:TOP,acc,held,talkOK,hist:hist.filter((_,i)=>i%3===0),at:Date.now()}).catch(()=>say('No queda sitio para guardar. Usa «Descargar copia».'));return true}
+/* the packed model keeps its weights as 16-bit numbers with one scale per block of 256 */
+function unpack(d){const q=new Int16Array(raw(d.q)),k=new Float32Array(raw(d.k)),w=new Float32Array(q.length);for(let i=0;i<w.length;i++)w[i]=q[i]*k[i>>8];return{...d,w}}
+function restore(){const d=SAVED;if(!d||d.v!==sign||d.H!==H||d.w?.length!==N.n)return false;N.w.set(d.w);N.step=d.step;STEPS=d.steps;TOP=d.top;acc=d.acc;held=d.held;talkOK=d.talkOK;know=d.know;hist=d.hist||[];loss=hist.length?hist[hist.length-1][1]:0;training=!!d.part;say(d.part?'Sigue aprendiendo desde donde lo dejó.':'Cargado lo que aprendió el '+new Date(d.at).toLocaleString('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.');return true}
+
+/* what someone types, as the network reads it: no accents, small numbers in words */
+const plain=s=>fold(s.replace(/(\d)\s*[x*×]\s*(?=\d)/gi,'$1 por ').replace(/(\d)\s*-\s*(?=\d)/g,'$1 menos ').replace(/\+/g,' más ').replace(/(?<![\p{L}\d])\d+(?![\p{L}\d])/gu,d=>' '+(+d<=100?NUMW(+d):d)+' '));
+/* ---------- making it bigger ---------- */
+const X={txt:[...(self.EXTRA?.txt||[])],chat:[...(self.EXTRA?.chat||[])]},toks=s=>(s.toLowerCase().match(/[a-z0-9ñáéíóúü]+|[¿?¡!,.:]/g)||[]).length;
+let addQ=0,addT=0;
+/* "question = answer" lines become conversation; anything else is read as plain sentences */
+function readText(s){const had=new Set(X.chat.map(c=>c.u+'|'+c.r[0])),hadT=new Set(X.txt);let q=0,t=0,cutN=0,ask=null;
+ const fit=a=>{a=a.trim();if(toks(a)<=30)return a;cutN++;let o='';for(const p of a.split(/(?<=[.!?])\s+/)){if(toks(o+' '+p)>30)break;o=(o+' '+p).trim()}return o||a.split(/\s+/).slice(0,24).join(' ')},
+ qa=(u,a)=>{u=plain(u).split(' ').slice(0,12).join(' ');a=fit(a);if(!u||!a||had.has(u+'|'+a))return;had.add(u+'|'+a);X.chat.push({u,r:[a]});q++};
+ for(const l0 of s.replace(/\r/g,'').split('\n')){const l=l0.trim();if(!l||l[0]==='#')continue;if(q+t>=6000)break;let m;
+  if(m=l.match(/^(?:P|pregunta)\s*[:.]\s*(.+)$/i)){ask=m[1];continue}if(ask&&(m=l.match(/^(?:R|respuesta)\s*[:.]\s*(.+)$/i))){qa(ask,m[1]);ask=null;continue}
+  if(m=l.match(/^(.{1,120}?)\s*(?:=>|=|\t|\|)\s*(.+)$/)){for(const u of m[1].split('/'))qa(u,m[2]);continue}
+  for(let p of l.split(/(?<=[.!?])\s+/)){p=p.trim();if(toks(p)<3)continue;if(toks(p)>40)p=p.split(/\s+/).slice(0,34).join(' ');if(hadT.has(p))continue;hadT.add(p);X.txt.push(p);t++;const e=p.match(/^(.{2,40}?) (es|son|fue|fueron) .+$/i);if(e&&e[1].split(' ').length<6){const n=e[1].replace(/^(el|la|los|las|un|una) /i,'');for(const u of[(/^fue/.test(e[2])?'quién ':'qué ')+e[2]+' '+e[1],n,'háblame de '+n])qa(u,p)}}}
+ return{q,t,cutN}}
+function sizeInfo(){const h=+$('neu').value,nv=V+Math.round((addQ*4+addT*6)*.25),n=nv*(2*D+1)+T*D+3*D*D+2*D*h+h;$('sz').textContent=`${es(h)} neuronas, unos ${es(n/1e6,1)} millones de parámetros y ${es(n*4/1e6,0)} MB en el dispositivo.`+(h>3072?' En un móvil tardará bastante.':'');$('grow').disabled=!(addQ+addT)&&h===H}
+async function applyGrow(){$('grow').disabled=true;$('grow').textContent='Preparando...';try{if(!training||know>.3)await put('grow',{w:N.w.slice(),V,H,T,know});else await put('grow',null);await put('extra',{txt:X.txt,chat:X.chat,H:+$('neu').value});await put('modelo',null);location.reload()}catch{$('grow').textContent='Ampliar';$('ax').textContent='No se ha podido guardar en este dispositivo, así que no se puede ampliar aquí.'}}
+
+/* ---------- chat ---------- */
+const UV=[...new Set(N.chat.flatMap(c=>c.t.slice(0,c.s)))].filter(i=>i>3).map(i=>words[i]),US=new Set(UV);
+function near(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;let x=a.length,y=b.length;while(x>i&&y>i&&a[x-1]===b[y-1]){x--;y--}return x-i<=1&&y-i<=1||x-i===2&&y-i===2&&a[i]===b[i+1]&&a[i+1]===b[i]}
+function hear(s){const lost=[],t=plain(s).split(' ').filter(Boolean).slice(0,12).map(w=>{if(US.has(w))return id[w];const c=w.length>3&&UV.find(u=>u.length>3&&near(u,w));if(c)return id[c];lost.push(w);return 2});return{t,lost}}
+function bubble(t,c){const d=document.createElement(c==='note'?'small':'div');if(c==='me')d.className='me';d.textContent=t;$('talk').append(d);while($('talk').childElementCount>40)$('talk').firstChild.remove();$('talk').scrollTop=1e6;return d}
+function lock(){const busy=training||!!talk;$('cs').disabled=busy;document.querySelectorAll('#sug button').forEach(b=>b.disabled=busy);$('pre').hidden=!training;$('cst').textContent=training?'aprendiendo a hablar':talk?'pensando':'lista'}
+function hello(){$('talk').textContent='';bubble('¡Ya sé hablar un poco! Pregúntame algo sencillo.')}
+function chat(s){s=s.trim();if(!s||training||talk)return;bubble(s,'me');$('ci').value='';play();
+ if(/suicid|matarme|quitarme la vida|quiero morir|no quiero (seguir )?viv|hacerme daño|autolesion/i.test(fold(s))||/hacerme da[nñ]o/i.test(s)){bubble('Soy un programa muy pequeño y no puedo ayudarte con esto, pero hay personas que sí. En España, llama al 024, gratis y a cualquier hora. Si hay peligro ahora mismo, llama al 112.');return}
+ const{t,lost}=hear(s);if(!t.length){bubble('Escríbeme con palabras, por favor.');return}if(lost.length)bubble('No conoce: '+lost.join(', '),'note');
+ rest=0;ends=false;talk={n:0,el:bubble('...')};lock();sent=[...t,1];phase=0;enter()}
+
+/* ---------- panels ---------- */
+$('sug').innerHTML=['Hola','¿Qué tal estás?','¿Quién eres?','Cuéntame un chiste','¿Cuánto es 7 x 8?','¿Qué es la RAM?','¿Cómo se dice perro en inglés?','¿Capital de Noruega?','¿Qué come el panda?','¿Quién fue Einstein?','Hazme una pregunta'].map(t=>`<button type="button">${t}</button>`).join('');
+$('sug').onclick=e=>{const b=e.target.closest('button');if(b)chat(b.textContent)};$('cf').onsubmit=e=>{e.preventDefault();chat($('ci').value)};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+$('ini').innerHTML=['Al azar','la capital de francia es','dos más tres son','después del lunes viene','el gato','mi madre','una ia'].map((s,i)=>`<button data-s="${i?s:''}" aria-pressed="${!i}">${s}</button>`).join('');
+$('pr').innerHTML='<div><span></span><i></i><span></span></div>'.repeat(8);
+$('ag').innerHTML=['Vectores','Atención','Ocultas','Mezcla','Salida'].map(n=>`<div><span>${n}</span><i></i><span></span></div>`).join('');
+const C=[['def siguiente(frase):'],['  x = vector[frase] + pos',()=>sent.length+' palabras'],['  a = softmax(q @ k.T)',()=>training?'':'atención'],['  x = x + a @ v'],['  h = relu(x @ W1 + b1)',()=>hid.filter(x=>x>0).length+' de '+H],['  x = x + h @ W2'],['  p = softmax(x @ U + b2)',()=>top.length?nm(top[0])+' '+pc(probs[top[0]]):''],['  return sortea(p, temp)',()=>phase>3&&!training?nm(choice):'...']];
+$('code').innerHTML=C.map(()=>'<div><span></span><em></em></div>').join('');[...$('code').children].forEach((e,i)=>e.firstChild.textContent=C[i][0]);
+function slowUI(){[...$('pr').children].forEach((e,i)=>{const k=top[i];if(k===undefined)return;e.className=!training&&phase>=3&&k===choice?'on':'';e.children[0].textContent=nm(k);e.children[1].style.transform=`scaleX(${probs[k]})`;e.children[2].textContent=pc(probs[k])});
+ const vw=view(),n=(!training&&phase===4&&choice)?vw.length-1:vw.length;$('atm').style.gridTemplateColumns=`10ch repeat(${n},minmax(0,1fr))`;let s='';for(let j=0;j<n;j++){s+=`<span>${esc(nm(vw[j]))}</span>`;for(let i=0;i<n;i++)s+=i>j?'<i class="no"></i>':`<i style="--k:${att[j*8+i]*100}%" title="${esc(nm(vw[i]))}: ${pc(att[j*8+i])}"></i>`}$('atm').innerHTML=s;
+ const mx=Math.max(...hid,.001);{const{x,w,h}=CC;if(x){x.clearRect(0,0,w,h);const cl=H>1536?128:64,cw=w/cl,ch=h/Math.ceil(H/cl);x.fillStyle=SC[scene][1];for(let i=0;i<H;i++){x.globalAlpha=hid[i]>0?.22+.78*hid[i]/mx:.07;x.fillRect(i%cl*cw,(i/cl|0)*ch,cw-Math.min(1,cw*.2),ch-Math.min(1,ch*.2))}x.globalAlpha=1}}$('act').textContent=hid.filter(x=>x>0).length+' encendidas';
+ const ml=Math.max(...lay.slice(0,4),.01);[...$('ag').children].forEach((e,i)=>{e.className=!training&&i===[0,1,2,4,4][phase]?'on':'';e.children[1].style.width=clamp(i===4?lay[4]:lay[i]/ml)*100+'%';e.children[2].textContent=es(lay[i],2)});
+ const li=training?6:[1,2,4,6,7][phase];[...$('code').children].forEach((e,k)=>{e.className=k===li?'on':'';const c=C[k][1]?.();e.children[1].textContent=c?'# '+c:''});$('ln').textContent=training?'entrenando':'línea '+(li+1)}
+function drawLoss(){const{x,w,h}=LC;if(!x)return;const c=SC[scene][1],Z=Math.log(V),X=i=>i/STEPS*(w-8),Y=v=>10+(1-v/Z)*(h-14);x.clearRect(0,0,w,h);x.fillStyle='#96929d';x.font='13px "JetBrains Mono",monospace';x.textAlign='right';x.fillText('al azar',w,Y(Z)+5);x.strokeStyle='#4b4752';x.setLineDash([3,4]);x.beginPath();x.moveTo(0,Y(Z));x.lineTo(w-64,Y(Z));x.stroke();x.setLineDash([]);if(!hist.length)return;
+ x.beginPath();hist.forEach(v=>x.lineTo(X(v[0]),Y(v[1])));x.strokeStyle='#f4f1f6';x.lineWidth=1.6;x.stroke();const n=hist[hist.length-1];x.lineTo(X(n[0]),h);x.lineTo(X(hist[0][0]),h);const f=x.createLinearGradient(0,0,0,h);f.addColorStop(0,c+'55');f.addColorStop(1,c+'08');x.fillStyle=f;x.fill();x.fillStyle=c;x.beginPath();x.arc(X(n[0]),Y(n[1]),4,0,TAU);x.fill();$('lon').textContent=es(loss,2)+' en el paso '+N.step}
+function drawLog(){$('log').innerHTML=logs.map((l,i)=>`<div class="${i?'':'new'}"><span>${esc(l.s)}</span>${l.k?'<span class="dim">leída</span>':'<b>inventada</b>'}</div>`).join('');$('cnt').textContent=total+(total===1?' frase':' frases')}
+function fastUI(){{const t=text();$('eq').textContent=t;$('eq').style.fontSize=t.length>31?`min(${(4.5*31/t.length).toFixed(2)}vw,28px)`:''}$('eql').textContent=training||(rest>0&&!spoke)?'Prueba mientras aprende':talk||spoke?'La red te contesta':'La red está escribiendo sola';const c=$('call'),i=sent.length-1;let a,b;if(spoke&&rest>0&&!training){a='Contestado';b=text()}else if(training||rest>0){a=training?'Aprendiendo':'Aprendido';b='error '+es(loss,2)}else{a=['Leyendo','Atendiendo','Pensando','Decidiendo','Escrito'][phase];b=phase===0?`«${nm(sent[i])}» en ${D} números`:phase===1?`desde «${nm(sent[i])}»`:phase===2?'capa '+(Math.round(clamp(front,0,4))+1)+' de 5':phase===3?`${nm(top[0])}, ${pc(probs[top[0]])}`:nm(choice)}c.className=!training&&phase>0?'live':'';c.children[0].textContent=a;c.children[1].textContent=b}
+
+/* ---------- loop ---------- */
+const st=[...$('steps').children];let fast=0,slow=0;
+function update(dt){T0+=dt*(calm?.15:1);morph=Math.min(1,morph+dt/1.15);win+=dt;
+ if(training);else if(rest>0){rest-=dt;if(rest<=0)fresh()}else{pt+=dt*(fastOn?3:1);if(pt>LEN())next()}
+ front=training?(T0*2.2)%6-.5:phase===2?mix(-.6,4.4,clamp(pt/LEN()/.85)):phase>2?4:-1;
+ const k=1-Math.pow(.02,dt);for(let i=0;i<NN;i++){const l=i<8?0:i<20?1:i<1556?2:i<1568?3:4,on=training||phase>2||phase===2&&front>=l-.35;net[i]+=((on?netT[i]:.06)-net[i])*k}for(let i=0;i<64;i++)attS[i]+=((training||phase>0?att[i]:.12)-attS[i])*k}
+function ui(dt){const wait=training||rest>0;$('steps').style.setProperty('--p',(training?prog()*100:rest>0?100:(phase+clamp(pt/LEN()))*20)+'%');st.forEach((e,i)=>e.className=wait?'':i===phase?'on cur':i<phase?'on':'');fast+=dt;slow+=dt;if(fast>.07){fast=0;fastUI();if(training||rest>0)drawLoss()}if(slow>.35){slow=0;if(training)slowUI()}}
+let fr=0,pv=performance.now(),dirty=true;
+function loop(n){const dt=Math.min(.05,(n-pv)/1000);pv=n;if(!paused||dirty){const d=paused?0:dt;if(!paused)update(d);ui(d);fr++;if(cv.getBoundingClientRect().bottom>0&&!(fastOn&&training&&fr%3)){drawGL();overlay(d)}dirty=false}requestAnimationFrame(loop)}
+
+/* ---------- controls ---------- */
+const play=()=>{paused=false;send({pause:false});$('pause').textContent='Pausa'};
+$('scenes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='auto'){auto=!auto;if(auto)go(training?3:[0,1,2,2,2][phase])}else{auto=false;go(+b.dataset.i)}play();marks()};
+$('ini').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('txt').value='';$('unk').textContent='';start=b.dataset.s||null;document.querySelectorAll('#ini button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(!training){rest=0;play();fresh()}};
+$('tmp').oninput=e=>{temp=+e.target.value;$('tmo').textContent=es(temp,1)};
+$('new').onclick=()=>{if(training)return play();rest=0;play();fresh()};$('re').onclick=()=>{rest=0;paused=false;$('pause').textContent='Pausa';retrain()};
+$('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(sound){ac=ac||new AudioContext();ac.resume();tone(660,0,.12)}};
+$('pause').onclick=()=>{paused=!paused;send({pause:paused});$('pause').textContent=paused?'Seguir':'Pausa'};
+
+function say(t){$('msg').textContent=t}
+let dl=null;
+function mst(){$('save').disabled=training||!(dl||window.Android||!window.claude);$('re').disabled=training;$('mst').textContent=training?'aprendiendo':'listo';$('a1').textContent=training?'...':pc(acc);$('a2').textContent=training?'...':pc(held);$('a3').textContent=training?'...':pc(talkOK)}
+(async()=>{try{dl=await window.claude?.use?.('downloads')||null}catch{}mst()})();
+$('save').onclick=async()=>{const filename='learning_ia_modelo.json',data=JSON.stringify({...N.save(),acierto:+acc.toFixed(4)});if(window.Android){window.Android.guardar(filename,data);return}if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('Copia descargada como learning_ia_modelo.json.');return}try{await dl.save({filename,data});say('Copia descargada como learning_ia_modelo.json.')}catch(e){say(e?.code==='declined'||e?.code==='rate_limited'?'No se ha descargado. Pulsa otra vez y acepta la descarga.':'Esta app no puede descargar el archivo. Abre la página en un navegador o en el ordenador.')}};
+addEventListener('guardado',e=>say(e.detail?'Copia guardada como learning_ia_modelo.json.':'No se ha guardado la copia.'));
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const m=N.open(JSON.parse(await f.text())),v=signOf(m.words);say('Cargando la copia...');runId++;send({stop:1});await put('extra',m.extra);await put('grow',null);await put('modelo',{v,H:m.extra.H,part:false,know:1,w:m.w,step:1,steps:1,top:.003,acc:0,held:0,talkOK:0,hist:[],at:Date.now()});location.reload()}catch(x){say(x.message==='version'?'Esa copia es de una versión anterior y no se puede cargar aquí.':x.message==='sin memoria'?'Este navegador no deja guardar la copia.':'Ese archivo no es un modelo de Learning IA. Elige uno descargado desde aquí.')}};
+$('neu').innerHTML=[1536,2048,3072,4096,6144,8192].filter(h=>h>=H).map(h=>`<option value="${h}">${es(h)}</option>`).join('');$('neu').onchange=sizeInfo;sizeInfo();
+$('ah').textContent=X.chat.length+X.txt.length?`${es(X.chat.length)} respuestas y ${es(X.txt.length)} frases añadidas`:'nada añadido';$('undo').hidden=!self.EXTRA;
+$('addb').onclick=()=>$('adds').click();$('adds').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let c=0,bad=[];for(const f of fs){if(f.size>3e6){bad.push(f.name+' (más de 3 MB)');continue}const r=readText(await f.text());addQ+=r.q;addT+=r.t;c+=r.cutN;if(!(r.q+r.t))bad.push(f.name+' (sin texto nuevo)')}$('ax').textContent=`Listo para añadir: ${es(addQ)} respuestas y ${es(addT)} frases.`+(c?` ${es(c)} eran largas y se han acortado.`:'')+(bad.length?' No se ha usado: '+bad.join(', ')+'.':'')+(addQ+addT?' Pulsa «Ampliar».':'');sizeInfo()};
+$('grow').onclick=applyGrow;let sure=false;$('undo').onclick=async()=>{if(!sure){sure=true;$('undo').textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{sure=false;$('undo').textContent='Quitar lo añadido'},4000);return}for(const k of['extra','grow','modelo'])await put(k,null).catch(()=>{});location.reload()};
+$('frm').onsubmit=e=>{e.preventDefault();const w=$('txt').value.toLowerCase().replace(/[.,;:¿?¡!"]/g,' ').split(/\s+/).filter(Boolean),u=w.filter(x=>id[x]===undefined);if(!w.length)return;if(u.length){$('unk').textContent='No conozco: '+u.join(', ')+'. Prueba con otras palabras.';return}if(w.length>6){$('unk').textContent='Como mucho seis palabras.';return}if(training){$('unk').textContent='Espera a que termine de aprender.';return}
+ $('unk').textContent='';$('txt').blur();start=w.join(' ');document.querySelectorAll('#ini button').forEach(x=>x.setAttribute('aria-pressed',false));rest=0;play();fresh();$('top').scrollIntoView({behavior:calm?'auto':'smooth'})};
+$('fast').onclick=()=>{fastOn=!fastOn;$('fast').setAttribute('aria-pressed',fastOn);send({fast:fastOn});play()};
+addEventListener('scroll',()=>{if(paused)dirty=true},{passive:true});
+initGL();for(let i=0;i<20;i++)pca();size();const ro=new ResizeObserver(()=>{size();dirty=true});ro.observe($('top'));ro.observe($('panels'));
+marks();run();slowUI();fastUI();an=px(ball());cb=[an[0]-60,an[1]+40];$('usa').onclick=ready;if(GROW){await put('grow',null).catch(()=>{});expand(GROW)}else if(restore()){if(!training&&!acc){acc=N.accuracy();held=N.accuracy(N.held);talkOK=N.replies();store()}for(let i=0;i<20;i++)pca();if(training)resume();else{lock();hello();mst();pct();slowUI();go(0);fresh()}drawLoss()}else retrain();requestAnimationFrame(loop);
+})()</script>
+</body></html>
