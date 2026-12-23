@@ -1,1 +1,1 @@
-{ cat head.html corpus.js charla.js saber.js model.js; echo '</script>'; cat vs.glsl app.js; } > index.html
+{ cat head.html corpus.js charla.js saber.js model.js; echo '</script>'; cat vs.glsl hilos.glsl qwen.glsl; sed -e '/^\/\*CAR\*\/$/{r carsim.js' -e 'r car.js' -e 'd;}' -e '/^\/\*LAB\*\/$/{r num.js' -e 'r mapa.js' -e 'r labsim.js' -e 'r labs.js' -e 'r tabs.js' -e 'r mas.js' -e 'd;}' app.js; } > index.html
