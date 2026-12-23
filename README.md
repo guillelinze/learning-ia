@@ -41,7 +41,7 @@ La red puede seguir entrenando mientras usas otras apps o con la pantalla apagad
 ## Usarla
 
 - **En el navegador:** activa GitHub Pages en este repositorio (Settings, Pages, rama principal, carpeta `/docs`) y abre el enlace que te da.
-- **En Android:** instala `LearningIA.apk` desde la sección Releases. Necesita Android 8 o superior.
+- **En Android:** [descarga `LearningIA.apk`](https://github.com/guillelinze/learning-ia/raw/main/LearningIA.apk) (versión 4.0, 13 MB) y ábrelo. Necesita Android 8 o superior.
 - **En Python:** descarga una copia del modelo desde la página, ponla junto a `red/usar_modelo.py` y ejecuta `python usar_modelo.py`.
 
 ## Ampliarla
